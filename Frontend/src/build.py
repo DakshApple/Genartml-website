@@ -11,7 +11,7 @@ from blog import ARTICLES
 HERE = os.path.dirname(os.path.abspath(__file__))
 DIST = os.path.join(HERE, "..", "dist")
 STATIC = os.path.join(HERE, "static")
-ASSET_V = "20261201"
+ASSET_V = "20261203"
 
 def e(s): return H.escape(s, quote=True)
 
@@ -928,7 +928,7 @@ def contact():
 </div>
 <div class="promise-box"><span class="label">Our promise</span><p>Honest AI roadmap in 30 minutes. Fixed-scope proposal within 48 hours if you build with us.</p><ol><li>We read your brief and reply with a call time.</li><li>Free 30-minute AI consultation call.</li><li>Clear action plan—and fixed-scope proposal if needed.</li></ol></div>
 </div>
-<div class="contact-right"><form class="form-card" id="enquiry" novalidate action="/contact/thank-you/" method="post">
+<div class="contact-right"><form class="form-card" id="enquiry" novalidate action="/contact/thank-you/" method="get">
 <h2>Project &amp; consultation enquiry</h2><p>Fields marked optional can be left empty.</p>
 <div class="chosen" hidden><span><span class="label">Selected package</span><b></b><br><span class="small muted meta"></span></span><button type="button">Remove</button></div>
 <input type="hidden" name="package" id="f-package" value="">

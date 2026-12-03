@@ -329,8 +329,9 @@
       </div>
       <div class="nav-workspace">Admin Workspace</div>
     </div>
-    <div class="nav-right">
+    <div class="nav-right" style="display:flex;align-items:center;gap:16px;">
       <a href="/" target="_blank">View Live Site ↗</a>
+      <button type="button" id="logoutBtn" class="admin-btn secondary small" style="display:none;padding:5px 10px;font-size:12px;">Sign out</button>
     </div>
   </nav>
 
@@ -357,7 +358,8 @@
       </a>
       <a class="admin-menu-item" data-tab="tab-messages">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-        Inbox
+        <span style="flex:1">Inbox</span>
+        <span id="inboxUnreadBadge" style="display:none;background:#111827;color:#fff;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;">0</span>
       </a>
       <a class="admin-menu-item" data-tab="tab-careers">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
@@ -700,6 +702,8 @@
           </div>
         </div>
 
+        <div id="consultRlsWarning" class="status-msg error" style="display:none;margin:0 0 16px;"></div>
+
         <div class="table-container">
           <table class="data-table" id="consultationsTable">
             <thead>
@@ -721,21 +725,37 @@
       <!-- TAB: MESSAGES -->
       <section id="tab-messages" class="admin-panel">
         <div class="admin-panel-header">
-          <h2>Inbox Messages</h2>
+          <div>
+            <h2>Inbox Messages</h2>
+            <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">All website enquiries from Contact, Voice Pilot, and AI Consultation forms.</p>
+          </div>
+          <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+            <select id="inboxFilterSelect" class="form-select" style="padding: 6px 10px; font-size: 13px; min-width: 150px;">
+              <option value="all">All messages</option>
+              <option value="contact">Contact &amp; General</option>
+              <option value="consultation">AI Consultations</option>
+              <option value="unread">Unread only</option>
+            </select>
+            <button class="admin-btn secondary small" id="refreshInboxBtn">Refresh</button>
+            <button class="admin-btn secondary small" id="exportInboxBtn">Export CSV</button>
+          </div>
         </div>
+
+        <div id="inboxRlsWarning" class="status-msg error" style="display:none;margin:0 0 16px;"></div>
         
         <div class="table-container">
           <table class="data-table" id="messagesTable">
             <thead>
               <tr>
-                <th style="width: 20%;">Name</th>
-                <th style="width: 25%;">Email</th>
-                <th style="width: 40%;">Message</th>
-                <th style="width: 15%;">Date</th>
+                <th style="width: 22%;">Sender &amp; Contact</th>
+                <th style="width: 20%;">Company &amp; Service</th>
+                <th style="width: 36%;">Message / Brief</th>
+                <th style="width: 12%;">Status</th>
+                <th style="width: 10%;">Date</th>
               </tr>
             </thead>
             <tbody>
-              <tr><td colspan="4" style="text-align: center; color: var(--text-muted);">Loading messages...</td></tr>
+              <tr><td colspan="5" style="text-align: center; color: var(--text-muted);">Loading messages...</td></tr>
             </tbody>
           </table>
         </div>

@@ -16,6 +16,98 @@
   }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 
+  /* ---------- Supabase & form transport helpers ---------- */
+  var DEFAULT_SUPA_URL = "https://czvibozmuzmlpxdafxch.supabase.co";
+  var DEFAULT_SUPA_KEY = "sb_publishable_DTa0uYY3Xa_kYY52eFwY4Q_ETGHgdqV";
+  function supaCfg() {
+    if (C.supabase === null) return null;
+    var s = C.supabase || {};
+    return {
+      url: String(s.url || DEFAULT_SUPA_URL).replace(/\/+$/, ""),
+      anonKey: String(s.anonKey || DEFAULT_SUPA_KEY)
+    };
+  }
+  function postJsonWithTimeout(url, headers, payload, timeoutMs) {
+    var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs || 12000) : null;
+    var opts = {
+      method: "POST",
+      headers: headers,
+      body: JSON.stringify(payload),
+      keepalive: true
+    };
+    if (ctrl) opts.signal = ctrl.signal;
+    return fetch(url, opts).then(function (r) {
+      if (timer) clearTimeout(timer);
+      if (!r.ok) {
+        return r.text().catch(function () { return ""; }).then(function (txt) {
+          throw new Error("HTTP " + r.status + (txt ? ": " + txt.slice(0, 160) : ""));
+        });
+      }
+      return r;
+    }, function (err) {
+      if (timer) clearTimeout(timer);
+      throw err;
+    });
+  }
+  function saveContactMessage(entry) {
+    var s = supaCfg();
+    if (!s || !s.url) return Promise.reject(new Error("Supabase not configured"));
+    return postJsonWithTimeout(
+      s.url + "/rest/v1/contact_messages",
+      {
+        "apikey": s.anonKey,
+        "Authorization": "Bearer " + s.anonKey,
+        "Content-Type": "application/json",
+        "Prefer": "return=minimal"
+      },
+      {
+        name: entry.name || "",
+        email: entry.email || "",
+        message: entry.message || "",
+        status: entry.status || "unread"
+      },
+      12000
+    );
+  }
+  function normalizeHttpUrl(raw) {
+    var v = String(raw || "").trim();
+    if (!v) return "";
+    return /^https?:\/\//i.test(v) ? v : "https://" + v;
+  }
+  var lastTrackedPv = "";
+  function logPageview() {
+    if (BUNDLE) return;
+    var proto = location.protocol;
+    var host = location.hostname;
+    if (proto === "file:" || host === "localhost" || host === "127.0.0.1" || host === "::1") return;
+    var p = currentPath() || "/";
+    if (/^\/admin(\/|$)/.test(p) || p === lastTrackedPv) return;
+    var s = supaCfg();
+    if (!s || !s.url) return;
+    lastTrackedPv = p;
+    var sid = sess("gm_pv_sid") || sess("ga_session_id");
+    if (!sid) {
+      sid = "sess_" + Math.random().toString(36).slice(2, 11);
+      sess("gm_pv_sid", sid);
+    }
+    postJsonWithTimeout(
+      s.url + "/rest/v1/pageviews",
+      {
+        "apikey": s.anonKey,
+        "Authorization": "Bearer " + s.anonKey,
+        "Content-Type": "application/json",
+        "Prefer": "return=minimal"
+      },
+      {
+        path: location.pathname + location.search,
+        user_agent: navigator.userAgent,
+        session_id: sid
+      },
+      8000
+    ).catch(function () {});
+  }
+
   /* ---------- Navigation helpers (real URLs, or the in-memory router in the preview) ---------- */
   var Router = null;
   function params() { return new URLSearchParams(BUNDLE && Router ? Router.query : location.search); }
@@ -362,63 +454,65 @@
       sess("gm_enquiry", JSON.stringify({ name: data.name, service: data.service_label, pkg: data.package || "" }));
       track("generate_lead", { service: data.service || "" });
       var btn = $("button[type=submit]", form), status = $(".form-status", form);
+      var origBtnHtml = btn ? btn.innerHTML : "";
       function done() { go("/contact/thank-you/"); }
-      if (BUNDLE) { btn.disabled = true; btn.textContent = "Sending"; setTimeout(done, 500); return; }
+      if (BUNDLE) { if (btn) { btn.disabled = true; btn.textContent = "Sending"; } setTimeout(done, 500); return; }
 
-      btn.disabled = true;
-      if (btn.firstChild) btn.firstChild.textContent = "Sending ";
+      if (btn) { btn.disabled = true; btn.textContent = "Sending..."; }
+      if (status) { status.hidden = true; status.textContent = ""; }
 
-      // 1. Post to Supabase contact_messages if configured
-      var supabaseDone = false;
-      if (C.supabase && C.supabase.url) {
-        var supabaseMsg = "Company: " + (data.company || "-") +
-          "\nPhone/WhatsApp: " + (data.phone || "-") +
-          "\nService: " + (data.service_label || "-") +
-          (data.package ? "\nPackage: " + data.package : "") +
-          "\n\nProject brief:\n" + (data.brief || "-");
+      var supabaseMsg = "Company: " + (data.company || "-") +
+        "\nPhone/WhatsApp: " + (data.phone || "-") +
+        "\nService: " + (data.service_label || "-") +
+        (data.package ? "\nPackage: " + data.package : "") +
+        "\nSource Page: " + currentPath() +
+        "\n\nProject brief:\n" + (data.brief || "-");
 
-        fetch(C.supabase.url + "/rest/v1/contact_messages", {
-          method: "POST",
-          headers: {
-            "apikey": C.supabase.anonKey,
-            "Authorization": "Bearer " + C.supabase.anonKey,
-            "Content-Type": "application/json",
-            "Prefer": "return=minimal"
-          },
-          body: JSON.stringify({
-            name: data.name,
-            email: data.email,
-            message: supabaseMsg,
-            status: "unread"
-          })
-        }).then(function (r) {
-          if (r.ok) supabaseDone = true;
+      var tasks = [];
+      var s = supaCfg();
+      if (s && s.url) {
+        tasks.push(saveContactMessage({
+          name: data.name,
+          email: data.email,
+          message: supabaseMsg,
+          status: "unread"
         }).catch(function (err) {
-          console.warn("Supabase save error:", err);
-        });
+          console.warn("Supabase contact save failed:", err);
+          throw err;
+        }));
+      }
+      if (C.formEndpoint) {
+        tasks.push(postJsonWithTimeout(
+          C.formEndpoint,
+          { "Accept": "application/json", "Content-Type": "application/json" },
+          data,
+          12000
+        ).catch(function (err) {
+          console.warn("formEndpoint submit failed:", err);
+          throw err;
+        }));
       }
 
-      // 2. Also forward to formEndpoint if provided, else use Supabase success or mailto fallback
-      if (C.formEndpoint) {
-        fetch(C.formEndpoint, { method: "POST", headers: { "Accept": "application/json", "Content-Type": "application/json" }, body: JSON.stringify(data) })
-          .then(function (r) { if (!r.ok) throw new Error(r.status); done(); })
-          .catch(function () {
-            if (supabaseDone) { done(); return; }
-            btn.disabled = false; btn.firstChild.textContent = "Send message ";
-            status.hidden = false;
-            status.textContent = "Your message did not go through. Please try again, or email " + (C.email || "team@genartml.com") + " directly.";
-          });
-      } else if (C.supabase && C.supabase.url) {
-        // Wait briefly for Supabase to resolve
-        setTimeout(function () {
-          done();
-        }, 600);
-      } else {
+      if (!tasks.length) {
         var body = "Name: " + data.name + "\nWork email: " + data.email + "\nPhone or WhatsApp: " + (data.phone || "-") + "\nCompany: " + (data.company || "-") +
           "\nService: " + data.service_label + (data.package ? "\nPackage: " + data.package : "") + "\n\nProject brief:\n" + (data.brief || "-");
         location.href = "mailto:" + (C.email || "team@genartml.com") + "?subject=" + encodeURIComponent("Project enquiry from " + data.name) + "&body=" + encodeURIComponent(body);
         setTimeout(done, 600);
+        return;
       }
+
+      Promise.allSettled(tasks).then(function (results) {
+        var anyOk = results.some(function (r) { return r.status === "fulfilled"; });
+        if (anyOk) {
+          done();
+        } else {
+          if (btn) { btn.disabled = false; btn.innerHTML = origBtnHtml; }
+          if (status) {
+            status.hidden = false;
+            status.textContent = "Your message could not be saved right now. Please try again, or email " + (C.email || "team@genartml.com") + " directly.";
+          }
+        }
+      });
     });
   }
   function initThanks(root) {
@@ -517,39 +611,51 @@
       sess("gm_va", JSON.stringify({ name: data.name }));
       sess("gm_va_conv", "0");
       track("voice_agent_form_submit", { source: "voice-agent-page" });
-      var btn = $("button[type=submit]", form), status = $(".form-status", form), label = btn.firstChild ? btn.firstChild.textContent : "";
+      var btn = $("button[type=submit]", form), status = $(".form-status", form), origBtnHtml = btn ? btn.innerHTML : "";
       function done() { go("/voice-agent/thank-you/"); }
-      if (BUNDLE) { btn.disabled = true; setTimeout(done, 500); return; }
-      btn.disabled = true;
-      if (btn.firstChild) btn.firstChild.textContent = "Sending ";
+      if (BUNDLE) { if (btn) btn.disabled = true; setTimeout(done, 500); return; }
+      if (btn) { btn.disabled = true; btn.textContent = "Sending..."; }
+      if (status) { status.hidden = true; status.textContent = ""; }
 
-      // Same destinations as the contact form: Supabase inbox, then the form endpoint if one is set
-      var supabaseDone = false;
       var summary = "Voice agent pilot request" +
         "\nPhone/WhatsApp: " + data.phone + "\nBusiness: " + data.business + "\nBusiness type: " + data.business_type + "\nCalls or enquiries a month: " + data.monthly_calls +
         "\nSource: " + data.source + "\nutm_source: " + (data.utm_source || "-") + "\nutm_medium: " + (data.utm_medium || "-") + "\nutm_campaign: " + (data.utm_campaign || "-");
-      if (C.supabase && C.supabase.url) {
-        fetch(C.supabase.url + "/rest/v1/contact_messages", {
-          method: "POST",
-          headers: { "apikey": C.supabase.anonKey, "Authorization": "Bearer " + C.supabase.anonKey, "Content-Type": "application/json", "Prefer": "return=minimal" },
-          body: JSON.stringify({ name: data.name, email: "", message: summary, status: "unread" })
-        }).then(function (r) { if (r.ok) supabaseDone = true; }).catch(function (err) { console.warn("Supabase save error:", err); });
+
+      var tasks = [];
+      var s = supaCfg();
+      if (s && s.url) {
+        tasks.push(saveContactMessage({
+          name: data.name,
+          email: "",
+          message: summary,
+          status: "unread"
+        }).catch(function (err) { console.warn("Supabase save error:", err); throw err; }));
       }
       if (C.formEndpoint) {
-        fetch(C.formEndpoint, { method: "POST", headers: { "Accept": "application/json", "Content-Type": "application/json" }, body: JSON.stringify(data) })
-          .then(function (r) { if (!r.ok) throw new Error(r.status); done(); })
-          .catch(function () {
-            if (supabaseDone) { done(); return; }
-            btn.disabled = false; if (btn.firstChild) btn.firstChild.textContent = label;
-            status.hidden = false;
-            status.textContent = "Your request did not go through. Please try again, or email " + (C.email || "team@genartml.com") + " directly.";
-          });
-      } else if (C.supabase && C.supabase.url) {
-        setTimeout(done, 600);
-      } else {
+        tasks.push(postJsonWithTimeout(
+          C.formEndpoint,
+          { "Accept": "application/json", "Content-Type": "application/json" },
+          data,
+          12000
+        ));
+      }
+      if (!tasks.length) {
         location.href = "mailto:" + (C.email || "team@genartml.com") + "?subject=" + encodeURIComponent("Free pilot request from " + data.name) + "&body=" + encodeURIComponent(summary);
         setTimeout(done, 600);
+        return;
       }
+      Promise.allSettled(tasks).then(function (results) {
+        var anyOk = results.some(function (r) { return r.status === "fulfilled"; });
+        if (anyOk) {
+          done();
+        } else {
+          if (btn) { btn.disabled = false; btn.innerHTML = origBtnHtml; }
+          if (status) {
+            status.hidden = false;
+            status.textContent = "Your request did not go through. Please try again, or email " + (C.email || "team@genartml.com") + " directly.";
+          }
+        }
+      });
     });
   }
 
@@ -719,6 +825,7 @@
       if (btn) { btn.disabled = true; btn.textContent = "Saving your details..."; }
       if (status) { status.hidden = true; status.textContent = ""; }
 
+      if (data.website) data.website = normalizeHttpUrl(data.website);
       var summary = "[AI CONSULTATION REQUEST]" +
         "\nPhone/WhatsApp: " + (data.phone || "-") +
         "\nCompany: " + (data.company || "-") +
@@ -741,29 +848,25 @@
       track("generate_lead", { source: "ai-consultation" });
 
       var tasks = [];
-      if (C.supabase && C.supabase.url) {
-        tasks.push(fetch(C.supabase.url + "/rest/v1/contact_messages", {
-          method: "POST",
-          headers: {
-            "apikey": C.supabase.anonKey,
-            "Authorization": "Bearer " + C.supabase.anonKey,
-            "Content-Type": "application/json",
-            "Prefer": "return=minimal"
-          },
-          body: JSON.stringify({
-            name: data.name,
-            email: data.email,
-            message: summary,
-            status: "unread"
-          })
-        }).then(function (r) { if (!r.ok) throw new Error(r.status); }));
-      }
-      if (C.formEndpoint) {
-        tasks.push(fetch(C.formEndpoint, {
-          method: "POST",
-          headers: { "Accept": "application/json", "Content-Type": "application/json" },
-          body: JSON.stringify(data)
+      var s = supaCfg();
+      if (!BUNDLE && s && s.url) {
+        tasks.push(saveContactMessage({
+          name: data.name,
+          email: data.email,
+          message: summary,
+          status: "unread"
+        }).catch(function (err) {
+          console.warn("Supabase consultation save failed:", err);
+          throw err;
         }));
+      }
+      if (!BUNDLE && C.formEndpoint) {
+        tasks.push(postJsonWithTimeout(
+          C.formEndpoint,
+          { "Accept": "application/json", "Content-Type": "application/json" },
+          data,
+          12000
+        ));
       }
 
       var done = function () { renderConsultStep2(form, data, calUrl); };
@@ -862,6 +965,7 @@
     initShare(root);
     initToc(root);
     markActive();
+    logPageview();
   }
   window.GENARTML = { initPage: initPage, setRouter: function (r) { Router = r; }, applyConfig: applyConfig };
 

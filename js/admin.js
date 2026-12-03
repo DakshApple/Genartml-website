@@ -26,7 +26,13 @@ const statSubscribers = document.getElementById('statSubscribers');
 const statArticles = document.getElementById('statArticles');
 const statConsultations = document.getElementById('statConsultations');
 const consultUnreadBadge = document.getElementById('consultUnreadBadge');
+const inboxUnreadBadge = document.getElementById('inboxUnreadBadge');
+const inboxFilterSelect = document.getElementById('inboxFilterSelect');
+const inboxRlsWarning = document.getElementById('inboxRlsWarning');
+const consultRlsWarning = document.getElementById('consultRlsWarning');
+const logoutBtn = document.getElementById('logoutBtn');
 let currentConsultations = [];
+let currentAllMessages = [];
 let trafficChart = null;
 
 // Auth Logic
@@ -51,6 +57,53 @@ const getHeaders = () => ({
   'Prefer': 'return=representation'
 });
 
+async function authenticateAndLoad() {
+  loginBtn.disabled = true;
+  loginBtn.textContent = 'Checking...';
+  authError.style.display = 'none';
+
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/blogs?select=id&limit=1`, {
+      headers: getHeaders()
+    });
+
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(`HTTP ${res.status} - ${errText}`);
+    }
+
+    sessionStorage.setItem('gm_admin_auth', '1');
+    authOverlay.style.display = 'none';
+    if (logoutBtn) logoutBtn.style.display = 'inline-flex';
+    initDashboard();
+  } catch (error) {
+    sessionStorage.removeItem('gm_admin_auth');
+    authError.textContent = 'Authentication failed: ' + error.message;
+    authError.style.display = 'block';
+  } finally {
+    loginBtn.disabled = false;
+    loginBtn.textContent = 'Authenticate';
+  }
+}
+
+secretKeyInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    loginBtn.click();
+  }
+});
+
+logoutBtn?.addEventListener('click', () => {
+  sessionStorage.removeItem('gm_admin_auth');
+  secretKeyInput.value = '';
+  authOverlay.style.display = 'flex';
+  logoutBtn.style.display = 'none';
+});
+
+if (sessionStorage.getItem('gm_admin_auth') === '1') {
+  authenticateAndLoad();
+}
+
 loginBtn.addEventListener('click', async () => {
   const password = secretKeyInput.value.trim();
   if (!password) return;
@@ -61,28 +114,7 @@ loginBtn.addEventListener('click', async () => {
     return;
   }
 
-  loginBtn.textContent = 'Checking...';
-  
-  try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/blogs?select=id&limit=1`, {
-      headers: getHeaders()
-    });
-    
-    if (!res.ok) {
-      const errText = await res.text();
-      throw new Error(`HTTP ${res.status} - ${errText}`);
-    }
-    
-    // Success
-    authOverlay.style.display = 'none';
-    
-    // Initialize Dashboard Data
-    initDashboard();
-  } catch (error) {
-    authError.textContent = 'Authentication failed: ' + error.message;
-    authError.style.display = 'block';
-    loginBtn.textContent = 'Authenticate';
-  }
+  await authenticateAndLoad();
 });
 
 // --- Tab Navigation ---
@@ -105,7 +137,8 @@ async function initDashboard() {
     loadBlogs(),
     loadSubscribers(),
     loadMessages(),
-    loadPageviews()
+    loadPageviews(),
+    loadJobs()
   ]);
 }
 
@@ -147,32 +180,85 @@ async function loadSubscribers() {
   }
 }
 
-function parseConsultationMessage(raw) {
-  const lines = String(raw || '').split('\n');
+function parseContactMessage(raw) {
+  const text = String(raw || '');
+  const lines = text.split('\n');
   const fields = {};
-  let goalStart = -1;
+  let bodyStart = -1;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
-    if (line === 'Business Bottleneck / Goal:') {
-      goalStart = i + 1;
+    if (line === 'Business Bottleneck / Goal:' || line === 'Project brief:') {
+      bodyStart = i + 1;
       break;
     }
     const idx = line.indexOf(':');
-    if (idx > 0) {
+    if (idx > 0 && idx < 32) {
       fields[line.slice(0, idx).trim()] = line.slice(idx + 1).trim();
     }
   }
-  const goal = goalStart >= 0 ? lines.slice(goalStart).join('\n').trim() : '';
+  const bodyText = bodyStart >= 0 ? lines.slice(bodyStart).join('\n').trim() : text.trim();
   return {
+    isConsult: text.indexOf('[AI CONSULTATION REQUEST]') !== -1,
     phone: fields['Phone/WhatsApp'] || '-',
-    company: fields['Company'] || '-',
+    company: fields['Company'] || fields['Business'] || '-',
     website: fields['Website'] || '-',
-    industry: fields['Industry'] || '-',
+    industry: fields['Industry'] || fields['Business type'] || '-',
     teamSize: fields['Team Size'] || '-',
     tools: fields['Existing Tools/AI'] || '-',
-    source: fields['Source Page'] || '-',
-    goal: goal || '-'
+    service: fields['Service'] || '-',
+    pkg: fields['Package'] || '-',
+    source: fields['Source Page'] || fields['Source'] || '-',
+    goal: bodyText || '-'
   };
+}
+
+function waLinkFromPhone(phone) {
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (digits.length < 10) return '';
+  return `https://wa.me/${digits.length === 10 ? '91' + digits : digits}`;
+}
+
+function formatDateTimeCell(iso) {
+  if (!iso) return '-';
+  const dt = new Date(iso);
+  return `${dt.toLocaleDateString()} <div style="font-size:11px;color:var(--text-muted)">${dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>`;
+}
+
+function showRlsUpdateNotice(warnEl) {
+  if (!warnEl) return;
+  warnEl.innerHTML = 'Status change was not persisted by Supabase because the <code>contact_messages</code> table is missing an <code>UPDATE</code> RLS policy for <code>anon</code>. Run in Supabase SQL Editor: <code>CREATE POLICY "Allow anon update contact_messages" ON contact_messages FOR UPDATE TO anon USING (true) WITH CHECK (true);</code>';
+  warnEl.style.display = 'block';
+}
+
+async function updateContactStatus(id, newStatus, selectEl, prevStatus, warnEl) {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/contact_messages?id=eq.${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+      body: JSON.stringify({ status: newStatus })
+    });
+    if (!res.ok) {
+      const errTxt = await res.text().catch(() => '');
+      throw new Error(`HTTP ${res.status}${errTxt ? ' - ' + errTxt : ''}`);
+    }
+    const updated = await res.json().catch(() => []);
+    if (!Array.isArray(updated) || updated.length === 0) {
+      selectEl.value = prevStatus;
+      showRlsUpdateNotice(warnEl);
+      return;
+    }
+    if (warnEl) warnEl.style.display = 'none';
+    const target = currentAllMessages.find(c => String(c.id) === String(id));
+    if (target) target.status = newStatus;
+    renderMessagesViews(currentAllMessages);
+  } catch (err) {
+    selectEl.value = prevStatus;
+    if (warnEl) {
+      warnEl.textContent = 'Could not update status: ' + err.message;
+      warnEl.style.display = 'block';
+    }
+    console.warn('Could not update status:', err);
+  }
 }
 
 function renderConsultations(consults) {
@@ -195,11 +281,10 @@ function renderConsultations(consults) {
 
   let html = '';
   consults.forEach(msg => {
-    const p = parseConsultationMessage(msg.message);
-    const date = new Date(msg.created_at).toLocaleDateString();
-    const digits = p.phone.replace(/\D/g, '');
-    const waHref = digits.length >= 10 ? `https://wa.me/${digits.length === 10 ? '91' + digits : digits}` : '';
-    const webLink = /^https?:\/\//i.test(p.website) ? `<a href="${escapeHtml(p.website)}" target="_blank" rel="noopener" style="color: var(--text-muted); font-size: 12px; display: inline-block; margin-top: 2px;">${escapeHtml(p.website)} ↗</a>` : (p.website !== '-' ? `<div style="font-size: 12px; color: var(--text-muted);">${escapeHtml(p.website)}</div>` : '');
+    const p = parseContactMessage(msg.message);
+    const waHref = waLinkFromPhone(p.phone);
+    const rawWeb = p.website !== '-' && !/^https?:\/\//i.test(p.website) ? 'https://' + p.website : p.website;
+    const webLink = /^https?:\/\//i.test(rawWeb) ? `<a href="${escapeHtml(rawWeb)}" target="_blank" rel="noopener" style="color: var(--text-muted); font-size: 12px; display: inline-block; margin-top: 2px;">${escapeHtml(p.website)} ↗</a>` : '';
     const st = msg.status || 'unread';
     html += `
       <tr>
@@ -224,46 +309,129 @@ function renderConsultations(consults) {
           <div style="max-width: 380px; white-space: pre-wrap; font-size: 13px; line-height: 1.5;">${escapeHtml(p.goal)}</div>
         </td>
         <td>
-          <select class="form-select consult-status-select" data-id="${escapeHtml(msg.id)}" style="padding: 4px 8px; font-size: 12px; min-width: 105px;">
+          <select class="form-select consult-status-select" data-id="${escapeHtml(msg.id)}" data-prev="${escapeHtml(st)}" style="padding: 4px 8px; font-size: 12px; min-width: 105px;">
             <option value="unread" ${st === 'unread' ? 'selected' : ''}>Unread</option>
             <option value="reviewed" ${st === 'reviewed' ? 'selected' : ''}>Reviewed</option>
             <option value="booked" ${st === 'booked' ? 'selected' : ''}>Booked</option>
             <option value="completed" ${st === 'completed' ? 'selected' : ''}>Completed</option>
           </select>
         </td>
-        <td style="color: var(--text-muted); font-size: 12.5px;">${date}<br><span style="font-size: 11px;">${escapeHtml(p.source)}</span></td>
+        <td style="color: var(--text-muted); font-size: 12.5px;">${formatDateTimeCell(msg.created_at)}<div style="font-size: 11px;margin-top:2px;">${escapeHtml(p.source)}</div></td>
       </tr>
     `;
   });
   consultationsTable.innerHTML = html;
 
   consultationsTable.querySelectorAll('.consult-status-select').forEach(sel => {
-    sel.addEventListener('change', async () => {
-      const id = sel.dataset.id;
-      const newStatus = sel.value;
-      try {
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/contact_messages?id=eq.${encodeURIComponent(id)}`, {
-          method: 'PATCH',
-          headers: getHeaders(),
-          body: JSON.stringify({ status: newStatus })
-        });
-        if (!res.ok) throw new Error('Update failed');
-        const target = currentConsultations.find(c => String(c.id) === String(id));
-        if (target) target.status = newStatus;
-        renderConsultations(currentConsultations);
-      } catch (err) {
-        console.warn('Could not update status:', err);
-      }
+    sel.addEventListener('change', () => {
+      updateContactStatus(sel.dataset.id, sel.value, sel, sel.dataset.prev || 'unread', consultRlsWarning);
     });
   });
 }
 
+function renderInboxMessages(allMsgs) {
+  const unreadTotal = allMsgs.filter(m => (m.status || 'unread') === 'unread').length;
+  if (inboxUnreadBadge) {
+    if (unreadTotal > 0) {
+      inboxUnreadBadge.textContent = unreadTotal;
+      inboxUnreadBadge.style.display = 'inline-block';
+    } else {
+      inboxUnreadBadge.style.display = 'none';
+    }
+  }
+  if (!messagesTable) return;
+
+  const filterMode = inboxFilterSelect ? inboxFilterSelect.value : 'all';
+  const rows = allMsgs.filter(msg => {
+    const isConsult = String(msg.message || '').indexOf('[AI CONSULTATION REQUEST]') !== -1;
+    if (filterMode === 'contact') return !isConsult;
+    if (filterMode === 'consultation') return isConsult;
+    if (filterMode === 'unread') return (msg.status || 'unread') === 'unread';
+    return true;
+  });
+
+  if (rows.length === 0) {
+    messagesTable.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--text-muted);">No matching messages yet.</td></tr>';
+    return;
+  }
+
+  let html = '';
+  rows.forEach(msg => {
+    const p = parseContactMessage(msg.message);
+    const waHref = waLinkFromPhone(p.phone);
+    const st = msg.status || 'unread';
+    const typeBadge = p.isConsult
+      ? '<span class="badge active" style="font-size:10.5px;">AI Consultation</span>'
+      : (p.service !== '-' ? `<span class="badge" style="font-size:10.5px;">${escapeHtml(p.service)}</span>` : '<span class="badge" style="font-size:10.5px;">Enquiry</span>');
+    html += `
+      <tr>
+        <td>
+          <div style="font-weight: 600;">${escapeHtml(msg.name)}</div>
+          ${msg.email ? `<div style="font-size: 12.5px; margin-top: 2px;"><a href="mailto:${escapeHtml(msg.email)}" style="color: var(--text-main);">${escapeHtml(msg.email)}</a></div>` : ''}
+          ${p.phone !== '-' ? `<div style="font-size: 12.5px; color: var(--text-muted); margin-top: 2px;">${escapeHtml(p.phone)}${waHref ? ` · <a href="${waHref}" target="_blank" rel="noopener" style="color: #059669; font-weight: 500;">WhatsApp</a>` : ''}</div>` : ''}
+        </td>
+        <td>
+          <div style="font-weight: 500;">${escapeHtml(p.company)}</div>
+          <div style="margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px;">
+            ${typeBadge}
+            ${p.pkg !== '-' ? `<span class="badge" style="font-size:10.5px;">${escapeHtml(p.pkg)}</span>` : ''}
+          </div>
+        </td>
+        <td>
+          <div style="max-width: 400px; white-space: pre-wrap; font-size: 13px; line-height: 1.5; color: var(--text-main);">${escapeHtml(p.goal)}</div>
+        </td>
+        <td>
+          <select class="form-select inbox-status-select" data-id="${escapeHtml(msg.id)}" data-prev="${escapeHtml(st)}" style="padding: 4px 8px; font-size: 12px; min-width: 100px;">
+            <option value="unread" ${st === 'unread' ? 'selected' : ''}>Unread</option>
+            <option value="reviewed" ${st === 'reviewed' ? 'selected' : ''}>Read</option>
+            <option value="replied" ${st === 'replied' ? 'selected' : ''}>Replied</option>
+            <option value="archived" ${st === 'archived' ? 'selected' : ''}>Archived</option>
+          </select>
+        </td>
+        <td style="color: var(--text-muted); font-size: 12.5px;">${formatDateTimeCell(msg.created_at)}</td>
+      </tr>
+    `;
+  });
+  messagesTable.innerHTML = html;
+
+  messagesTable.querySelectorAll('.inbox-status-select').forEach(sel => {
+    sel.addEventListener('change', () => {
+      updateContactStatus(sel.dataset.id, sel.value, sel, sel.dataset.prev || 'unread', inboxRlsWarning);
+    });
+  });
+}
+
+function renderMessagesViews(data) {
+  currentAllMessages = Array.isArray(data) ? data : [];
+  const consults = currentAllMessages.filter(m => String(m.message || '').indexOf('[AI CONSULTATION REQUEST]') !== -1);
+  renderConsultations(consults);
+  renderInboxMessages(currentAllMessages);
+}
+
+inboxFilterSelect?.addEventListener('change', () => renderInboxMessages(currentAllMessages));
+document.getElementById('refreshInboxBtn')?.addEventListener('click', loadMessages);
 document.getElementById('refreshConsultationsBtn')?.addEventListener('click', loadMessages);
+
+document.getElementById('exportInboxBtn')?.addEventListener('click', () => {
+  if (!currentAllMessages.length) return;
+  const rows = [['Name', 'Email', 'Phone', 'Company', 'Service', 'Package', 'Message', 'Status', 'Date']];
+  currentAllMessages.forEach(m => {
+    const p = parseContactMessage(m.message);
+    rows.push([m.name, m.email, p.phone, p.company, p.isConsult ? 'AI Consultation' : p.service, p.pkg, p.goal, m.status || 'unread', m.created_at]);
+  });
+  const csv = rows.map(r => r.map(v => '"' + String(v || '').replace(/"/g, '""') + '"').join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'genartml-inbox.csv';
+  a.click();
+});
+
 document.getElementById('exportConsultationsBtn')?.addEventListener('click', () => {
   if (!currentConsultations.length) return;
   const rows = [['Name', 'Email', 'Phone', 'Company', 'Industry', 'Team Size', 'Website', 'Existing Tools', 'Bottleneck', 'Status', 'Date']];
   currentConsultations.forEach(m => {
-    const p = parseConsultationMessage(m.message);
+    const p = parseContactMessage(m.message);
     rows.push([m.name, m.email, p.phone, p.company, p.industry, p.teamSize, p.website, p.tools, p.goal, m.status || 'unread', m.created_at]);
   });
   const csv = rows.map(r => r.map(v => '"' + String(v || '').replace(/"/g, '""') + '"').join(',')).join('\n');
@@ -277,34 +445,20 @@ document.getElementById('exportConsultationsBtn')?.addEventListener('click', () 
 async function loadMessages() {
   try {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/contact_messages?select=*&order=created_at.desc`, { headers: getHeaders() });
-    if (!res.ok) throw new Error('Failed');
-    const data = await res.json();
-
-    const consults = data.filter(m => String(m.message || '').indexOf('[AI CONSULTATION REQUEST]') !== -1);
-    renderConsultations(consults);
-
-    if (!messagesTable) return;
-    if (data.length === 0) {
-      messagesTable.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--muted);">No messages yet.</td></tr>';
-      return;
+    if (!res.ok) {
+      const errTxt = await res.text().catch(() => '');
+      throw new Error(`HTTP ${res.status}${errTxt ? ' - ' + errTxt : ''}`);
     }
-
-    let html = '';
-    data.forEach(msg => {
-      const date = new Date(msg.created_at).toLocaleDateString();
-      const isConsult = String(msg.message || '').indexOf('[AI CONSULTATION REQUEST]') !== -1;
-      html += `
-        <tr>
-          <td style="font-weight: 500;">${escapeHtml(msg.name)}${isConsult ? '<br><span class="badge active" style="font-size:10px;margin-top:4px;">AI Consultation</span>' : ''}</td>
-          <td><a href="mailto:${escapeHtml(msg.email)}" style="color: var(--ink);">${escapeHtml(msg.email)}</a></td>
-          <td><div style="max-width: 400px; white-space: pre-wrap; font-size: 13px; line-height: 1.5; color: var(--muted);">${escapeHtml(msg.message)}</div></td>
-          <td style="color: var(--muted);">${date}</td>
-        </tr>
-      `;
-    });
-    messagesTable.innerHTML = html;
+    const data = await res.json();
+    renderMessagesViews(data);
   } catch (e) {
-    console.error(e);
+    console.error('Failed to load contact_messages:', e);
+    if (messagesTable) {
+      messagesTable.innerHTML = `<tr><td colspan="5" style="text-align: center; color: #dc2626;">Could not load Inbox (${escapeHtml(e.message)}). Click Refresh to retry.</td></tr>`;
+    }
+    if (consultationsTable) {
+      consultationsTable.innerHTML = `<tr><td colspan="5" style="text-align: center; color: #dc2626;">Could not load consultations (${escapeHtml(e.message)}). Click Refresh to retry.</td></tr>`;
+    }
   }
 }
 
