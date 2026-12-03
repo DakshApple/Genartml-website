@@ -12,6 +12,13 @@ window.GENARTML_CONFIG = {
   whatsapp: "",                                 // 10-digit Indian mobile, e.g. "9876543210"; floating button and WhatsApp links stay hidden until set
   whatsappMessage: "Hi Genartml, I would like to talk about a project.",
 
+  // Voice Agent page (/voice-agent/). Anything left empty stays hidden on the page.
+  demoNumber: "",                               // number people can call to hear the demo, e.g. "+91 98765 43210"
+  demoAudio: {
+    realEstate: "",                             // path or URL of the real estate call recording, e.g. "/assets/audio/real-estate.mp3"
+    coaching: ""                                // path or URL of the coaching call recording
+  },
+
   // "Book a free call" buttons open this link when set (Cal.com, Calendly, Google booking page). Empty = they open /contact/
   calendarUrl: "https://cal.com/team/genartml/discovery-meeting",
 

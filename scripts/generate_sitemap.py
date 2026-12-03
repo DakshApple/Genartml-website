@@ -37,9 +37,9 @@ def generate_sitemap(blogs, jobs):
     
     pages = [
         ("https://genartml.com/", "1.0", "weekly"),
+        ("https://genartml.com/ai-consultation/", "0.95", "weekly"),
         ("https://genartml.com/services/", "0.9", "weekly"),
         ("https://genartml.com/services/ai-workflows/", "0.9", "monthly"),
-        ("https://genartml.com/services/voice-ai-agents/", "0.9", "monthly"),
         ("https://genartml.com/services/websites/", "0.9", "monthly"),
         ("https://genartml.com/services/software-development/", "0.9", "monthly"),
         ("https://genartml.com/services/care-plans/", "0.9", "monthly"),
@@ -49,7 +49,6 @@ def generate_sitemap(blogs, jobs):
         ("https://genartml.com/contact/", "0.9", "monthly"),
         ("https://genartml.com/careers/", "0.8", "daily"),
         ("https://genartml.com/blog/", "0.9", "weekly"),
-        ("https://genartml.com/industries/real-estate/", "0.8", "monthly"),
         ("https://genartml.com/privacy/", "0.3", "yearly"),
         ("https://genartml.com/terms/", "0.3", "yearly"),
     ]
@@ -67,9 +66,20 @@ def generate_sitemap(blogs, jobs):
         xml.append(f'    <priority>{pri}</priority>')
         xml.append('  </url>')
     
-    if blogs:
+    static_blogs = [
+        {"slug": "free-30-minute-ai-consultation-business-audit", "created_at": "2026-12-01"},
+    ]
+    seen_slugs = set()
+    all_blogs = []
+    for b in static_blogs + (blogs or []):
+        s = b.get("slug")
+        if s and s not in seen_slugs:
+            seen_slugs.add(s)
+            all_blogs.append(b)
+
+    if all_blogs:
         xml.append('  <!-- Blog Posts -->')
-        for blog in blogs:
+        for blog in all_blogs:
             slug = blog.get('slug')
             created_at = blog.get('created_at', today)[:10] 
             if slug:

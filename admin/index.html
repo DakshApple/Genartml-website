@@ -350,6 +350,11 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         Subscribers
       </a>
+      <a class="admin-menu-item" data-tab="tab-consultations">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span style="flex:1">AI Consultations</span>
+        <span id="consultUnreadBadge" style="display:none;background:#111827;color:#fff;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;">0</span>
+      </a>
       <a class="admin-menu-item" data-tab="tab-messages">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
         Inbox
@@ -389,6 +394,10 @@
           <div class="stat-card">
             <div class="stat-title">Subscribers</div>
             <div class="stat-value" id="statSubscribers">--</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-title">AI Consultations</div>
+            <div class="stat-value" id="statConsultations">--</div>
           </div>
         </div>
 
@@ -673,6 +682,37 @@
             </thead>
             <tbody>
               <tr><td colspan="3" style="text-align: center; color: var(--text-muted);">Loading subscribers...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB: AI CONSULTATIONS -->
+      <section id="tab-consultations" class="admin-panel">
+        <div class="admin-panel-header">
+          <div>
+            <h2>30-Minute AI Consultation Leads</h2>
+            <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">Business &amp; workflow info submitted by visitors before opening Cal.com.</p>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button class="admin-btn secondary small" id="refreshConsultationsBtn">Refresh</button>
+            <button class="admin-btn secondary small" id="exportConsultationsBtn">Export CSV</button>
+          </div>
+        </div>
+
+        <div class="table-container">
+          <table class="data-table" id="consultationsTable">
+            <thead>
+              <tr>
+                <th style="width: 22%;">Lead &amp; Contact</th>
+                <th style="width: 22%;">Business &amp; Industry</th>
+                <th style="width: 34%;">Tools &amp; Bottleneck</th>
+                <th style="width: 12%;">Status</th>
+                <th style="width: 10%;">Date</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="5" style="text-align: center; color: var(--text-muted);">Loading AI consultation leads...</td></tr>
             </tbody>
           </table>
         </div>

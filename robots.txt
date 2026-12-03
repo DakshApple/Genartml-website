@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /admin/
 Disallow: /contact/thank-you/
 Disallow: /voice-agent/thank-you/
 Sitemap: https://genartml.com/sitemap.xml

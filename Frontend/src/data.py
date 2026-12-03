@@ -8,8 +8,8 @@ EMAIL = "team@genartml.com"
 LEGAL_NAME = "Genartml Private Limited"
 
 STEPS_HOME = [
-    ("20-minute discovery call", "We ask about the work your team does by hand today, the tools you use and the date you need it live. Free, no obligation."),
-    ("Written proposal in 48 hours", "A fixed price, a fixed delivery date in working days and the exact list of what is included and what is not."),
+    ("Free 30-minute AI consultation", "We understand your business, map how it works, spot where AI fits, and audit your existing tools. Free, zero obligation."),
+    ("Written proposal in 48 hours", "If you choose to build with us, you get a fixed price, a fixed delivery date in working days and an exact deliverable list."),
     ("Approve and pay the deposit", "You sign the scope and pay the first instalment. Work starts the same week."),
     ("Live test links every Friday", "You see working software every week, not a status update. Feedback goes straight into the next build."),
     ("Launch, IP handover, support", "Go-live, full handover of code, designs and data, and 30 to 90 days of included support."),
@@ -193,11 +193,21 @@ SERVICES = [
 ]
 
 SERVICE_STEPS = [
-    ("Discovery", "A 20-minute call to understand the work your team does by hand today and what a good result looks like."),
+    ("AI Consultation", "A free 30-minute call to understand your business, audit your existing tools, and find the highest-ROI automation opportunities."),
     ("Architecture", "A written scope: what we build, which tools it connects, what it costs and the delivery date in working days."),
     ("Connect", None),  # filled from service.build_step
     ("Sandbox testing", "Every Friday you get a live test link. We test with your real examples, not made-up ones."),
     ("Go live", "Launch, founder review, handover of everything to your accounts, and included support starts."),
+]
+
+CONSULTATION_FAQ = [
+    ("Is the 30-minute AI consultation really free, or is it just a sales pitch?", "It is genuinely free and designed to give you clarity first. We spend the full 30 minutes mapping how your business works, reviewing the tools you already pay for, and identifying real bottlenecks. If we can help you build something afterward and you ask for a proposal, we will send one—if not, you still walk away with a clear roadmap."),
+    ("What if my business does not actually need AI?", "Then we tell you straight on the call. A huge percentage of businesses do not need expensive custom AI—they need a simple rule-based workflow, a better CRM setup, or cleaner handoffs inside software they already own. Telling you not to waste money builds far more trust than selling you something unnecessary."),
+    ("What if we are already using ChatGPT, Zapier, Make, or a CRM?", "Perfect—that is one of the main things we audit. Most businesses pay for 4 to 8 software subscriptions that barely talk to each other, or use AI manually via copy-paste. We look at your current stack and show you how to automate the gaps and get far more output from tools you already have."),
+    ("Do I need technical knowledge before joining the call?", "Not at all. We ask plain business questions: where enquiries come from, what your team copies by hand, where follow-ups drop, and what slows down delivery. You explain your business; we handle all the technical mapping."),
+    ("Who will I actually be speaking with?", "You speak directly with Genartml's engineering and product leadership—the people who build and operate live AI systems like Evoluter and Extuter every day, never an outsourced script-reader or commission-only salesperson."),
+    ("Is what I share about my business kept confidential?", "Yes. Everything discussed on the call is strictly confidential and never used to train AI models or shared outside our team. If you prefer a signed mutual NDA before the call, just request it on our contact page."),
+    ("What happens after the 30 minutes end?", "You leave with a clear picture of your top automation opportunities, how to improve your existing tools, and whether AI makes financial sense. If you want Genartml to build a system for you, we follow up within 48 hours with a fixed-scope, fixed-price written proposal. Zero pressure either way."),
 ]
 
 HOME_FAQ = [

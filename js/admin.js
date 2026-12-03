@@ -20,9 +20,13 @@ const deleteBtn = document.getElementById('deleteBtn');
 // New Dashboard DOM Elements
 const subscribersTable = document.querySelector('#subscribersTable tbody');
 const messagesTable = document.querySelector('#messagesTable tbody');
+const consultationsTable = document.querySelector('#consultationsTable tbody');
 const statPageviews = document.getElementById('statPageviews');
 const statSubscribers = document.getElementById('statSubscribers');
 const statArticles = document.getElementById('statArticles');
+const statConsultations = document.getElementById('statConsultations');
+const consultUnreadBadge = document.getElementById('consultUnreadBadge');
+let currentConsultations = [];
 let trafficChart = null;
 
 // Auth Logic
@@ -143,23 +147,155 @@ async function loadSubscribers() {
   }
 }
 
+function parseConsultationMessage(raw) {
+  const lines = String(raw || '').split('\n');
+  const fields = {};
+  let goalStart = -1;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (line === 'Business Bottleneck / Goal:') {
+      goalStart = i + 1;
+      break;
+    }
+    const idx = line.indexOf(':');
+    if (idx > 0) {
+      fields[line.slice(0, idx).trim()] = line.slice(idx + 1).trim();
+    }
+  }
+  const goal = goalStart >= 0 ? lines.slice(goalStart).join('\n').trim() : '';
+  return {
+    phone: fields['Phone/WhatsApp'] || '-',
+    company: fields['Company'] || '-',
+    website: fields['Website'] || '-',
+    industry: fields['Industry'] || '-',
+    teamSize: fields['Team Size'] || '-',
+    tools: fields['Existing Tools/AI'] || '-',
+    source: fields['Source Page'] || '-',
+    goal: goal || '-'
+  };
+}
+
+function renderConsultations(consults) {
+  currentConsultations = consults;
+  if (statConsultations) statConsultations.textContent = consults.length;
+  const unreadCount = consults.filter(c => (c.status || 'unread') === 'unread').length;
+  if (consultUnreadBadge) {
+    if (unreadCount > 0) {
+      consultUnreadBadge.textContent = unreadCount;
+      consultUnreadBadge.style.display = 'inline-block';
+    } else {
+      consultUnreadBadge.style.display = 'none';
+    }
+  }
+  if (!consultationsTable) return;
+  if (consults.length === 0) {
+    consultationsTable.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--text-muted);">No AI consultation requests yet.</td></tr>';
+    return;
+  }
+
+  let html = '';
+  consults.forEach(msg => {
+    const p = parseConsultationMessage(msg.message);
+    const date = new Date(msg.created_at).toLocaleDateString();
+    const digits = p.phone.replace(/\D/g, '');
+    const waHref = digits.length >= 10 ? `https://wa.me/${digits.length === 10 ? '91' + digits : digits}` : '';
+    const webLink = /^https?:\/\//i.test(p.website) ? `<a href="${escapeHtml(p.website)}" target="_blank" rel="noopener" style="color: var(--text-muted); font-size: 12px; display: inline-block; margin-top: 2px;">${escapeHtml(p.website)} ↗</a>` : (p.website !== '-' ? `<div style="font-size: 12px; color: var(--text-muted);">${escapeHtml(p.website)}</div>` : '');
+    const st = msg.status || 'unread';
+    html += `
+      <tr>
+        <td>
+          <div style="font-weight: 600;">${escapeHtml(msg.name)}</div>
+          <div style="font-size: 12.5px; margin-top: 2px;"><a href="mailto:${escapeHtml(msg.email)}" style="color: var(--text-main);">${escapeHtml(msg.email)}</a></div>
+          <div style="font-size: 12.5px; color: var(--text-muted); margin-top: 2px;">
+            ${escapeHtml(p.phone)}
+            ${waHref ? ` · <a href="${waHref}" target="_blank" rel="noopener" style="color: #059669; font-weight: 500;">WhatsApp</a>` : ''}
+          </div>
+        </td>
+        <td>
+          <div style="font-weight: 600;">${escapeHtml(p.company)}</div>
+          <div style="margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px;">
+            <span class="badge active" style="font-size: 11px;">${escapeHtml(p.industry)}</span>
+            <span class="badge" style="font-size: 11px;">${escapeHtml(p.teamSize)}</span>
+          </div>
+          ${webLink}
+        </td>
+        <td>
+          <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;"><strong>Tools:</strong> ${escapeHtml(p.tools)}</div>
+          <div style="max-width: 380px; white-space: pre-wrap; font-size: 13px; line-height: 1.5;">${escapeHtml(p.goal)}</div>
+        </td>
+        <td>
+          <select class="form-select consult-status-select" data-id="${escapeHtml(msg.id)}" style="padding: 4px 8px; font-size: 12px; min-width: 105px;">
+            <option value="unread" ${st === 'unread' ? 'selected' : ''}>Unread</option>
+            <option value="reviewed" ${st === 'reviewed' ? 'selected' : ''}>Reviewed</option>
+            <option value="booked" ${st === 'booked' ? 'selected' : ''}>Booked</option>
+            <option value="completed" ${st === 'completed' ? 'selected' : ''}>Completed</option>
+          </select>
+        </td>
+        <td style="color: var(--text-muted); font-size: 12.5px;">${date}<br><span style="font-size: 11px;">${escapeHtml(p.source)}</span></td>
+      </tr>
+    `;
+  });
+  consultationsTable.innerHTML = html;
+
+  consultationsTable.querySelectorAll('.consult-status-select').forEach(sel => {
+    sel.addEventListener('change', async () => {
+      const id = sel.dataset.id;
+      const newStatus = sel.value;
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/contact_messages?id=eq.${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          headers: getHeaders(),
+          body: JSON.stringify({ status: newStatus })
+        });
+        if (!res.ok) throw new Error('Update failed');
+        const target = currentConsultations.find(c => String(c.id) === String(id));
+        if (target) target.status = newStatus;
+        renderConsultations(currentConsultations);
+      } catch (err) {
+        console.warn('Could not update status:', err);
+      }
+    });
+  });
+}
+
+document.getElementById('refreshConsultationsBtn')?.addEventListener('click', loadMessages);
+document.getElementById('exportConsultationsBtn')?.addEventListener('click', () => {
+  if (!currentConsultations.length) return;
+  const rows = [['Name', 'Email', 'Phone', 'Company', 'Industry', 'Team Size', 'Website', 'Existing Tools', 'Bottleneck', 'Status', 'Date']];
+  currentConsultations.forEach(m => {
+    const p = parseConsultationMessage(m.message);
+    rows.push([m.name, m.email, p.phone, p.company, p.industry, p.teamSize, p.website, p.tools, p.goal, m.status || 'unread', m.created_at]);
+  });
+  const csv = rows.map(r => r.map(v => '"' + String(v || '').replace(/"/g, '""') + '"').join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'genartml-ai-consultations.csv';
+  a.click();
+});
+
 async function loadMessages() {
   try {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/contact_messages?select=*&order=created_at.desc`, { headers: getHeaders() });
     if (!res.ok) throw new Error('Failed');
     const data = await res.json();
-    
+
+    const consults = data.filter(m => String(m.message || '').indexOf('[AI CONSULTATION REQUEST]') !== -1);
+    renderConsultations(consults);
+
+    if (!messagesTable) return;
     if (data.length === 0) {
       messagesTable.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--muted);">No messages yet.</td></tr>';
       return;
     }
-    
+
     let html = '';
     data.forEach(msg => {
       const date = new Date(msg.created_at).toLocaleDateString();
+      const isConsult = String(msg.message || '').indexOf('[AI CONSULTATION REQUEST]') !== -1;
       html += `
         <tr>
-          <td style="font-weight: 500;">${escapeHtml(msg.name)}</td>
+          <td style="font-weight: 500;">${escapeHtml(msg.name)}${isConsult ? '<br><span class="badge active" style="font-size:10px;margin-top:4px;">AI Consultation</span>' : ''}</td>
           <td><a href="mailto:${escapeHtml(msg.email)}" style="color: var(--ink);">${escapeHtml(msg.email)}</a></td>
           <td><div style="max-width: 400px; white-space: pre-wrap; font-size: 13px; line-height: 1.5; color: var(--muted);">${escapeHtml(msg.message)}</div></td>
           <td style="color: var(--muted);">${date}</td>

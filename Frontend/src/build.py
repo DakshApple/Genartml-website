@@ -11,7 +11,7 @@ from blog import ARTICLES
 HERE = os.path.dirname(os.path.abspath(__file__))
 DIST = os.path.join(HERE, "..", "dist")
 STATIC = os.path.join(HERE, "static")
-ASSET_V = "20261019"
+ASSET_V = "20261201"
 
 def e(s): return H.escape(s, quote=True)
 
@@ -38,8 +38,8 @@ SOC = {
 
 def btn(label, href, kind="primary", extra="", arrow=True, cls=""):
     return f'<a class="btn btn-{kind} {cls}" href="{href}" {extra}>{e(label)}{ARROW if arrow else ""}</a>'
-def book_btn(label="Book a free call", kind="primary", cls="", track="book_call"):
-    return f'<a class="btn btn-{kind} {cls}" href="/contact/" data-book data-track="{track}">{e(label)}{ARROW}</a>'
+def book_btn(label="Book a Free 30-Minute AI Consultation Call", kind="primary", cls="", track="book_call"):
+    return f'<a class="btn btn-{kind} {cls}" href="/ai-consultation/#book-now" data-book data-track="{track}">{e(label)}{ARROW}</a>'
 def wa_btn(label="Chat on WhatsApp", kind="ghost", cls=""):
     return f'<a class="btn btn-{kind} {cls}" href="#" data-wa hidden data-track="whatsapp_click">{WA.replace("<svg", "<svg style=&quot;width:18px;height:18px&quot;")}{e(label)}</a>'.replace("&quot;", '"')
 
@@ -140,36 +140,36 @@ def post_cover_media(a):
     return cover_svg(a.get("cover", "agents"))
 
 # ---------------------------------------------------------------- chrome
+VOICE_URL = "https://voice.genartml.com"
 def svc(slug): return next(s for s in SERVICES if s["slug"] == slug)
+def svc_href(slug): return VOICE_URL if slug == "voice-ai-agents" else f'/services/{slug}/'
 
 def header():
-    items = "".join(f'<li><a class="mega-item" href="/services/{s["slug"]}/"><span class="code">{s["code"]}</span><span><b>{e(s["name"])}</b><span class="d">{e(s["short"])}</span></span></a></li>' for s in SERVICES)
-    mm_svc = "".join(f'<a href="/services/{s["slug"]}/"><span class="code">{s["code"]}</span>{e(s["name"])}</a>' for s in SERVICES)
-    mm_ind = "".join(f'<a href="/industries/{i["slug"]}/"><span class="code">I/0{n+1}</span>{e(i["name"])}</a>' for n, i in enumerate(INDUSTRIES))
+    items = "".join(f'<li><a class="mega-item" href="{svc_href(s["slug"])}"{" data-track=voice_subsite_nav" if s["slug"]=="voice-ai-agents" else ""}><span class="code">{s["code"]}</span><span><b>{e(s["name"])}</b><span class="d">{e(s["short"])}</span></span></a></li>' for s in SERVICES)
+    mm_svc = "".join(f'<a href="{svc_href(s["slug"])}"><span class="code">{s["code"]}</span>{e(s["name"])}</a>' for s in SERVICES)
     return f'''<a class="skip" href="#main">Skip to content</a>
-<div class="topbar"><div class="wrap"><span class="tb-note">Fixed price. Fixed timeline. Written before we start.</span><a href="/contact/" data-book data-track="book_call_topbar">Book a free call {ARROW}</a><a class="tb-wa" href="#" data-wa hidden data-track="whatsapp_topbar">WhatsApp us</a></div></div>
+<div class="topbar"><div class="wrap"><span class="tb-note">New: Free 30-Minute AI Business Audit &amp; Consultation · Zero obligation</span><a href="/ai-consultation/" data-book data-track="book_call_topbar">Book a Free 30-Minute AI Consultation Call {ARROW}</a><a class="tb-wa" href="#" data-wa hidden data-track="whatsapp_topbar">WhatsApp us</a></div></div>
 <header class="site-header"><div class="wrap">
   <a class="brand" href="/" aria-label="Genartml home"><img src="/assets/img/genartml-lockup-black.png" width="175" height="26" alt="Genartml"></a>
   <nav aria-label="Main"><ul class="nav">
     <li><button class="nav-link" data-dropdown="services" aria-expanded="false" aria-controls="mega-services">Services {CHEV}</button>
-      <div class="mega mega-services" id="mega-services"><ul class="mega-list">{items}</ul>
-        <div class="mega-aside"><span class="label">Scope and packages</span><p class="big">Every package has a written scope, a delivery date and a list of what is included.</p><p>Fixed before kickoff. No hourly billing.</p><a class="btn btn-invert btn-sm" href="/packages/">See all packages{ARROW}</a></div>
+      <div class="mega mega-services" id="mega-services"><ul class="mega-list"><li><a class="mega-item" href="/ai-consultation/"><span class="code">S/00</span><span><b>AI Consultation (Free 30-Min)</b><span class="d">Audit your workflows, existing tools &amp; AI opportunities.</span></span></a></li>{items}</ul>
+        <div class="mega-aside"><span class="label">Free 30-Min AI Audit</span><p class="big">Not sure where AI fits? Start with a free 30-minute consultation.</p><p>We study your business, audit your existing tools, and tell you honestly what you need—even if it is not AI.</p><a class="btn btn-invert btn-sm" href="/ai-consultation/">Explore AI Consultation{ARROW}</a></div>
       </div></li>
-    <li><button class="nav-link" data-dropdown="industries" aria-expanded="false" aria-controls="mega-industries">Industries {CHEV}</button>
-      <div class="mega mega-small" id="mega-industries"><ul class="mega-list">{"".join(f'<li><a class="mega-item" href="/industries/{i["slug"]}/"><span class="code">I/0{n+1}</span><span><b>{e(i["name"])}</b><span class="d">{e(i["short"])}</span></span></a></li>' for n, i in enumerate(INDUSTRIES))}</ul><p class="mega-note">More industries are listed here as we deliver in them.</p></div></li>
+    <li><a class="nav-link nav-link-consult" href="/ai-consultation/"><span class="dot dot-live" aria-hidden="true"></span>AI Consultation</a></li>
     <li><a class="nav-link" href="/work/">Work</a></li>
     <li><a class="nav-link" href="/packages/">Packages</a></li>
     <li><a class="nav-link" href="/about/">About</a></li>
     <li><a class="nav-link" href="/blog/">Blog</a></li>
     <li><a class="nav-link" href="/contact/">Contact</a></li>
   </ul></nav>
-  <div class="header-cta">{book_btn(cls="btn-sm btn-book", track="book_call_header")}<button class="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu"><span></span></button></div>
+  <div class="header-cta">{book_btn("Free 30-Min AI Call", cls="btn-sm btn-book", track="book_call_header")}<button class="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu"><span></span></button></div>
 </div></header>
 <div class="mobile-menu" id="mobile-menu" aria-hidden="true" role="dialog" aria-label="Menu">
   <div class="mm-top"><a class="brand" href="/" aria-label="Genartml home"><img src="/assets/img/genartml-lockup-black.png" width="162" height="24" alt="Genartml"></a><button class="mm-close" aria-label="Close menu">{CLOSE}</button></div>
   <div class="mm-body">
-    <div class="mm-group"><button aria-expanded="true" aria-controls="mm-services">Services {CHEV}</button><div class="mm-sub" id="mm-services">{mm_svc}</div></div>
-    <div class="mm-group"><button aria-expanded="false" aria-controls="mm-industries">Industries {CHEV}</button><div class="mm-sub" id="mm-industries" hidden>{mm_ind}</div></div>
+    <div class="mm-group"><button aria-expanded="true" aria-controls="mm-services">Services {CHEV}</button><div class="mm-sub" id="mm-services"><a href="/ai-consultation/"><span class="code">S/00</span>AI Consultation (Free 30-Min)</a>{mm_svc}</div></div>
+    <div class="mm-group"><a href="/ai-consultation/">AI Consultation</a></div>
     <div class="mm-group"><a href="/work/">Work</a></div>
     <div class="mm-group"><a href="/packages/">Packages</a></div>
     <div class="mm-group"><a href="/about/">About</a></div>
@@ -180,15 +180,15 @@ def header():
 </div>'''
 
 def footer():
-    s_links = "".join(f'<li><a href="/services/{s["slug"]}/">{e(s["name"])}</a></li>' for s in SERVICES)
+    s_links = "".join(f'<li><a href="{svc_href(s["slug"])}">{e(s["name"])}</a></li>' for s in SERVICES)
     social = "".join(f'<a href="#" data-social="{k}" target="_blank" rel="noopener" aria-label="{k.title() if k!="x" else "X"}" hidden>{v}</a>' for k, v in SOC.items())
     return f'''<footer class="site-footer"><div class="wrap">
   <div class="f-top">
     <div class="f-brand"><img src="/assets/img/genartml-lockup-white.png" width="202" height="30" alt="Genartml"><p>Software and AI systems, built in Ahmedabad for clients across India and abroad. Fixed price, fixed timeline, founder reviewed.</p><div class="f-social" data-social-row hidden>{social}</div></div>
     <div class="f-cols">
-      <div class="f-col"><h4>Services</h4><ul>{s_links}</ul></div>
+      <div class="f-col"><h4>Services</h4><ul><li><a href="/ai-consultation/">AI Consultation (Free)</a></li>{s_links}</ul></div>
       <div class="f-col"><h4>Company</h4><ul><li><a href="/about/">About</a></li><li><a href="/work/">Work</a></li><li><a href="/packages/">Packages</a></li><li><a href="/blog/">Blog</a></li><li><a href="/contact/">Contact</a></li></ul></div>
-      <div class="f-col"><h4>Industries</h4><ul>{"".join(f'<li><a href="/industries/{i["slug"]}/">{e(i["name"])}</a></li>' for i in INDUSTRIES)}</ul><h4 style="margin-top:28px">Legal</h4><ul><li><a href="/privacy/">Privacy policy</a></li><li><a href="/terms/">Terms of service</a></li></ul></div>
+      <div class="f-col"><h4>Legal</h4><ul><li><a href="/privacy/">Privacy policy</a></li><li><a href="/terms/">Terms of service</a></li></ul><h4 style="margin-top:28px">Voice AI</h4><ul><li><a href="{VOICE_URL}">voice.genartml.com</a></li></ul></div>
       <div class="f-col"><h4>Contact</h4><ul><li><a href="mailto:{EMAIL}" data-fill="email">{EMAIL}</a></li><li data-show-if="phone" hidden><a href="#" data-tel data-fill="phone"></a></li><li><a href="#" data-wa hidden>WhatsApp</a></li><li><span data-fill="officeAddress">Ahmedabad, Gujarat, India</span></li><li data-show-if="officeHours" hidden><span data-fill="officeHours"></span></li></ul></div>
     </div>
   </div>
@@ -197,10 +197,10 @@ def footer():
 <a class="wa-float" href="#" data-wa hidden aria-label="Chat with Genartml on WhatsApp" data-track="whatsapp_float">{WA}<span class="tip">Chat on WhatsApp</span></a>
 <div class="cookie" role="region" aria-label="Cookie notice" hidden><p>We use cookies for anonymous analytics, only if you agree. <a href="/privacy/">Privacy policy</a></p><div class="btn-row"><button class="btn btn-ghost" data-consent="declined">Decline</button><button class="btn btn-invert" data-consent="accepted">Accept</button></div></div>'''
 
-def cta_band(h="Tell us what you need. Fixed scope. Fixed timeline.", p="A 20-minute call, then a written proposal with a fixed price and delivery date within 48 hours."):
+def cta_band(h="Book a Free 30-Minute AI Consultation Call.", p="We understand your business, audit your existing tools, show you where AI and automation help you grow faster—and tell you honestly if you don't need AI."):
     return f'''<section class="band band-black cta-band"><div class="wrap reveal">
 <h2 class="h1">{e(h)}</h2><p class="lead">{e(p)}</p>
-<div class="btn-row">{book_btn(track="book_call_cta")}{btn("Contact us", "/contact/", "ghost")}{wa_btn()}</div></div></section>'''
+<div class="btn-row">{book_btn(track="book_call_cta")}{btn("See 30-Min Call Agenda", "/ai-consultation/", "ghost")}{btn("Contact us", "/contact/", "ghost")}{wa_btn()}</div></div></section>'''
 
 def faq_block(items, code="", title="Questions, answered.", lead="", band=""):
     det = "".join(f'<details><summary>{e(q)}<span class="pm" aria-hidden="true"></span></summary><div class="ans"><p>{e(a)}</p></div></details>' for q, a in items)
@@ -217,7 +217,7 @@ ORG_LD = {"@context": "https://schema.org", "@type": "ProfessionalService", "@id
           "founder": {"@type": "Person", "name": "Daksh Suthar", "jobTitle": "Founder and CEO"},
           "address": {"@type": "PostalAddress", "addressLocality": "Ahmedabad", "addressRegion": "Gujarat", "addressCountry": "IN"},
           "areaServed": ["IN", "Worldwide"],
-          "description": "Genartml builds software and AI systems for businesses: AI workflows, voice AI agents, websites, custom software and care plans, at a fixed price and fixed timeline."}
+          "description": "Genartml offers free 30-minute AI business consultations and builds AI workflows, voice AI agents, websites, custom software and care plans at a fixed price and fixed timeline."}
 
 # ---------------------------------------------------------------- tier card
 def tier_card(s, t, source="service"):
@@ -261,9 +261,13 @@ def home():
 </div></section>'''
     cards = ""
     for i, s in enumerate(SERVICES):
-        cards += f'''<article class="svc-card reveal d{i%3+1}"><div class="top"><span class="code">{s["code"]}</span><span class="pill">Fixed timeline</span></div>
-<div class="art">{ART[s["slug"]]}</div><h3><a class="stretched" href="/services/{s["slug"]}/">{e(s["name"])}</a></h3><p>{e(s["value"])}</p>
-<div class="foot"><span class="from"><b>{e(s["days"])}</b></span><a class="link-arrow" href="/services/{s["slug"]}/">View deliverables &amp; scope {ARROW}</a></div></article>'''
+        is_voice = s["slug"] == "voice-ai-agents"
+        shref = svc_href(s["slug"])
+        pill_txt = "voice.genartml.com" if is_voice else "Fixed timeline"
+        foot_txt = f'Visit voice.genartml.com {EXT.replace("<svg", "<svg style=\'width:14px;height:14px\'")}' if is_voice else f'View deliverables &amp; scope {ARROW}'
+        cards += f'''<article class="svc-card reveal d{i%3+1}"><div class="top"><span class="code">{s["code"]}</span><span class="pill">{pill_txt}</span></div>
+<div class="art">{ART[s["slug"]]}</div><h3><a class="stretched" href="{shref}">{e(s["name"])}</a></h3><p>{e(s["value"])}</p>
+<div class="foot"><span class="from"><b>{e(s["days"])}</b></span><a class="link-arrow" href="{shref}">{foot_txt}</a></div></article>'''
     promises = [("Fixed scope, written before kickoff", "Every deliverable is listed and signed before work starts. No surprise bills, no hourly meter."),
                 ("Fixed delivery date in working days", "The date is in the proposal. You see a milestone and a live test link every Friday."),
                 ("You own all of it", "Code, designs and database pass to you on final payment, in accounts in your name."),
@@ -274,7 +278,66 @@ def home():
 <div class="btn-row"><a class="btn btn-ghost" href="{p["url"]}" target="_blank" rel="noopener" data-track="visit_{p["name"].lower()}">Visit {e(p["domain"])}{EXT.replace("<svg", "<svg style=\'width:14px;height:14px\'")}</a><a class="link-arrow" href="/work/">How we built it {ARROW}</a></div></div></article>''' for i, p in enumerate(PRODUCTS))
     steps = "".join(f'<div class="step reveal d{min(i,4)}"><span class="n">0{i+1}</span><h3>{e(a)}</h3><p>{e(b)}</p>{"<div class=fridays aria-hidden=true><span>FRI</span><span>FRI</span><span>FRI</span><span class=l>FRI</span></div>" if i==3 else ""}</div>' for i, (a, b) in enumerate(STEPS_HOME))
 
-    why_ai = f'''<section class="band band-black" id="why-us"><div class="wrap">{eyebrow("02", "Why Genartml for AI")}
+    consult_home = f'''<section class="band" id="ai-consultation"><div class="wrap">{eyebrow("01", "AI Consultancy · Free 30-Minute Call")}
+<div class="sec-head reveal">
+  <h2 class="h2">Not sure where AI fits in your business? Start with a free 30-minute AI consultation.</h2>
+  <p class="lead">Before you spend a rupee on AI tools or custom builds, talk 1-on-1 with our engineers. We map your business, audit your existing tools, find real automation wins, and tell you honestly what you need—and what you do not.</p>
+</div>
+<div class="consult-spotlight">
+  <div class="reveal">
+    <div class="consult-agenda">
+      <div class="consult-step">
+        <span class="consult-time">00–07 min</span>
+        <div><h3>Understand what your business is</h3><p>What you sell, how customers buy from you, and which team tasks consume the most hours every week.</p></div>
+      </div>
+      <div class="consult-step">
+        <span class="consult-time">07–15 min</span>
+        <div><h3>Map how your business works today</h3><p>We trace where leads enter, how quotes and orders flow, and where manual copying or slow replies cost you deals.</p></div>
+      </div>
+      <div class="consult-step">
+        <span class="consult-time">15–23 min</span>
+        <div><h3>Pinpoint where AI &amp; automation fit</h3><p>Exact high-ROI opportunities across lead response, WhatsApp/CRM workflows, voice AI, document reading, and reporting.</p></div>
+      </div>
+      <div class="consult-step">
+        <span class="consult-time">23–30 min</span>
+        <div><h3>Audit your existing tools &amp; software</h3><p>Already paying for a CRM, Sheets, Zapier, Make, or AI tools? We show you how to make them work better together and grow faster.</p></div>
+      </div>
+    </div>
+    <div class="consult-honesty">
+      {SHIELD}
+      <span><b>Our Honesty Guarantee:</b> If AI is not the right fix for your bottleneck, we tell you plainly on the call and point you to the simpler, cheaper solution—no pitch trap, zero obligation.</span>
+    </div>
+    <div class="btn-row" style="margin-top:28px">
+      {book_btn(track="book_call_consult_home")}
+      {btn("Read the full 30-min call breakdown", "/ai-consultation/", "ghost")}
+    </div>
+  </div>
+  <aside class="consult-console reveal d1" aria-label="What you get from the 30-minute consultation">
+    <div class="console-bar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="path">genartml / 30-min-ai-consultation</span><span class="status"><span class="dot dot-live"></span>Free · Open to businesses</span></div>
+    <div class="consult-console-body">
+      <div class="consult-console-head">
+        <span class="label" style="color:var(--paper-55)">What you walk away with</span>
+        <h3>Clarity you can act on the very same day.</h3>
+        <p>Built for founders, COOs, and business owners who want practical efficiency—not AI hype.</p>
+      </div>
+      <div class="consult-outcomes">
+        <div class="consult-outcome"><span class="n">01</span><div><b>Top 2–3 Automation Bottlenecks</b><span>Ranked by hours saved and speed-to-lead revenue impact.</span></div></div>
+        <div class="consult-outcome"><span class="n">02</span><div><b>Existing Stack Optimization Plan</b><span>How to get more output from the CRM, WhatsApp, or AI software you already pay for.</span></div></div>
+        <div class="consult-outcome"><span class="n">03</span><div><b>Honest Build vs. Skip Verdict</b><span>Clear advice on where AI pays back fast—and where plain workflows or no software is smarter.</span></div></div>
+        <div class="consult-outcome"><span class="n">04</span><div><b>Actionable Growth Blueprint</b><span>Steps your own team can apply immediately, or a fixed-price build plan if you ask for one.</span></div></div>
+      </div>
+      <div class="consult-meta-strip">
+        <span><span class="dot dot-live" style="color:var(--live)"></span>30 minutes, 1-on-1</span>
+        <span>· Google Meet / Zoom</span>
+        <span>· Direct with Genartml engineers</span>
+      </div>
+      {book_btn("Book Your Free 30-Min Slot on Cal.com", "primary", "btn-block", track="book_call_consult_card")}
+    </div>
+  </aside>
+</div>
+</div></section>'''
+
+    why_ai = f'''<section class="band band-black" id="why-us"><div class="wrap">{eyebrow("03", "Why Genartml for AI")}
 <div class="sec-head reveal">
   <h2 class="h2">Engineered for production. Not prompt experiments.</h2>
   <p class="lead">Most agencies wrap an OpenAI prompt into a chatbot and bill on an open-ended hourly meter. We engineer deterministic AI systems, autonomous voice agents, and workflows with fixed pricing, enterprise guardrails, and complete IP ownership.</p>
@@ -464,45 +527,266 @@ def home():
     main = f'''
 <section class="hero"><div class="corner-marks" aria-hidden="true"><span class="tick"></span><span class="tick"></span><span class="tick"></span><span class="tick"></span></div><div class="wrap">
 <div class="hero-grid"><div class="hero-copy hero-in">
-<span class="pill"><span class="dot"></span>AI Systems · Software · Ahmedabad</span>
+<span class="pill"><span class="dot dot-live" style="color:var(--live)"></span>AI Consultancy · AI Systems · Software · Ahmedabad</span>
 <h1 class="display">We build the software and AI systems your business runs on.</h1>
-<p class="lead">Fixed price. Fixed timeline. Built in Ahmedabad for clients across India and abroad.</p>
-<div class="btn-row">{book_btn(track="book_call_hero")}{btn("See what we build", "#services", "ghost", arrow=False)}<a class="btn btn-text" href="#" data-wa hidden data-track="whatsapp_hero">Chat on WhatsApp {ARROW}</a></div>
+<p class="lead">Start with a free 30-minute AI consultation—we map your workflows, optimize your existing tools, and engineer production systems at a fixed price and timeline.</p>
+<div class="btn-row">{book_btn(track="book_call_hero")}{btn("See 30-Min AI Audit", "/ai-consultation/", "ghost", arrow=False)}<a class="btn btn-text" href="#" data-wa hidden data-track="whatsapp_hero">Chat on WhatsApp {ARROW}</a></div>
 </div>
-<aside class="hero-side hero-in" aria-label="At a glance"><dl class="meta"><div><dt>Commercials</dt><dd>Fixed, before kickoff</dd></div><div><dt>Delivery</dt><dd>7 to 120 working days</dd></div><div><dt>Support included</dt><dd>30 to 90 days</dd></div><div><dt>Proposal</dt><dd>Within 48 hours</dd></div></dl></aside>
+<aside class="hero-side hero-in" aria-label="At a glance"><dl class="meta"><div><dt>AI Consultation</dt><dd>Free · 30 Minutes</dd></div><div><dt>Commercials</dt><dd>Fixed, before kickoff</dd></div><div><dt>Delivery</dt><dd>7 to 120 working days</dd></div><div><dt>Proposal</dt><dd>Within 48 hours</dd></div></dl></aside>
 </div>
 {hero_stage()}
 </div></section>
 {proof}
-<section class="band" id="services"><div class="wrap">{eyebrow("01", "Services")}
+{consult_home}
+<section class="band band-fill" id="services"><div class="wrap">{eyebrow("02", "Services")}
 <div class="sec-head reveal"><h2 class="h2">Five services. Each with a fixed scope, a date and a list of deliverables.</h2><p class="lead">Pick the one that matches the work your team does by hand today. Every package is fixed before kickoff.</p></div>
 <div class="svc-grid">{cards}</div></div></section>
 {why_ai}
-<section class="band"><div class="wrap">{eyebrow("03", "Our own products")}
+<section class="band"><div class="wrap">{eyebrow("04", "Our own products")}
 <div class="sec-head reveal"><h2 class="h2">We build and run our own products.</h2><p class="lead">The same team, process and standards that run Evoluter and Extuter go into every client project.</p></div>
 <div class="prod-grid">{prods}</div></div></section>
-<section class="band band-fill" data-show-if="caseStudies" hidden><div class="wrap">{eyebrow("04", "Client work")}<div class="sec-head"><h2 class="h2">Recent client work.</h2></div><div class="cases" data-cases="2"></div><div class="btn-row" style="margin-top:32px">{btn("See all work", "/work/", "ghost")}</div></div></section>
-<section class="band band-black"><div class="wrap">{eyebrow("05", "How we work")}
+<section class="band band-fill" data-show-if="caseStudies" hidden><div class="wrap">{eyebrow("05", "Client work")}<div class="sec-head"><h2 class="h2">Recent client work.</h2></div><div class="cases" data-cases="2"></div><div class="btn-row" style="margin-top:32px">{btn("See all work", "/work/", "ghost")}</div></div></section>
+<section class="band band-black"><div class="wrap">{eyebrow("06", "How we work")}
 <div class="sec-head reveal"><h2 class="h2">From first call to handover in five steps.</h2><p class="lead">You always know what happens next, what it costs and when it lands.</p></div>
-<div class="steps">{steps}</div><div class="btn-row" style="margin-top:56px">{book_btn("Start with a free call", track="book_call_process")}</div></div></section>
-{faq_block(HOME_FAQ, "06", "Questions, answered.", "Cost, timelines, ownership, data and working from outside India.")}
+<div class="steps">{steps}</div><div class="btn-row" style="margin-top:56px">{book_btn(track="book_call_process")}</div></div></section>
+{faq_block(HOME_FAQ, "07", "Questions, answered.", "Cost, timelines, ownership, data and working from outside India.")}
 {cta_band()}'''
-    add("/", "Genartml | Software and AI systems, fixed price, Ahmedabad",
-        "Genartml builds AI workflows, voice AI agents, websites and custom software at a fixed price and fixed timeline. Built in Ahmedabad for clients across India and abroad.",
+    add("/", "Genartml | AI Consultancy, Software & AI Systems, Ahmedabad",
+        "Genartml offers free 30-minute AI business consultations and builds AI workflows, websites, and custom software at a fixed price and fixed timeline.",
         main, [ORG_LD, {"@context": "https://schema.org", "@type": "WebSite", "name": "Genartml", "url": SITE_URL + "/"}, faq_ld(HOME_FAQ)])
 
+def ai_consultation():
+    phases = [
+        ("Minute 00–07", "Understand what your business is",
+         "We skip generic pitch decks and immediately learn your actual business model—what you sell, who buys from you, your average deal size, and where your team's time goes every day.",
+         ["Your core revenue drivers and customer journey", "Your team structure and current workload", "What slows down sales or delivery right now"]),
+        ("Minute 07–15", "Map how your business works day to day",
+         "We trace a real customer enquiry or internal operation from start to finish: how leads enter, how quotes go out, how orders get logged, and where manual handoffs break.",
+         ["Lead sources (website, WhatsApp, portals, phone)", "Manual copying between Sheets, email, Tally & CRM", "Follow-up delays costing you real deals"]),
+        ("Minute 15–23", "Pinpoint where AI & automation fit",
+         "We isolate the 2 or 3 bottlenecks where AI or workflow automation gives the fastest payback—and skip bloated science projects that look cool in demos but fail in production.",
+         ["Instant AI lead qualification & CRM logging", "Voice AI call handling via voice.genartml.com", "Document/invoice parsing & morning owner reports"]),
+        ("Minute 23–30", "Optimize your existing tools & give an honest verdict",
+         "Already paying for Zoho, HubSpot, Make, Zapier, WhatsApp Business, or ChatGPT? We show you how to make your existing stack work better—and tell you plainly if you don't need AI.",
+         ["Unlocking unused capabilities in tools you already own", "Honest 'you do not need AI here' recommendations", "A clear next-step roadmap you can act on immediately"]),
+    ]
+    phase_cards = "".join(
+        f'''<article class="audit-phase reveal d{i%2+1}">
+  <div class="audit-phase-top"><span class="code">PHASE 0{i+1}</span><span class="pill">{e(tm)}</span></div>
+  <h3>{e(title)}</h3>
+  <p>{e(desc)}</p>
+  <ul>{"".join(f"<li>{CHECK}<span>{e(pt)}</span></li>" for pt in pts)}</ul>
+</article>''' for i, (tm, title, desc, pts) in enumerate(phases)
+    )
+
+    scenarios = [
+        ("Sales & Lead Response", "Website, WhatsApp & ad leads sitting unread for 3–8 hours while sales reps manually copy details into Excel.",
+         "An automated enquiry workflow + AI intent classifier connected straight to your existing CRM & WhatsApp.", "Leads replied to in under 15 seconds, qualified automatically, and assigned to the right rep."),
+        ("Existing AI & SaaS Stack", "Paying monthly for ChatGPT, CRM, and automation tools that feel fragmented and still require manual copy-paste.",
+         "Re-wired webhooks between your existing tools plus a lightweight structured AI step—zero new SaaS subscriptions needed.", "2x faster internal workflows using the software you already pay for."),
+        ("Back-Office & Documents", "Operations staff spending 12+ hours a week typing invoices, GST bills, or site reports into Tally or spreadsheets.",
+         "An AI document reader with strict validation checks that auto-populates entries and flags mismatches for human review.", "80% reduction in manual data entry with zero silent errors."),
+        ("When AI Is NOT Needed", "Founder wanted an expensive custom AI chatbot built from scratch to answer internal team questions.",
+         "Advised against AI completely—solved the root problem in 10 minutes with a structured template and CRM automation rule.", "Saved ₹2L+ in unnecessary engineering spend and launched the fix the same week."),
+    ]
+    scen_cards = "".join(
+        f'''<article class="scenario-card reveal d{i%2+1}">
+  <div class="audit-phase-top"><span class="code">EXAMPLE / 0{i+1}</span><span class="pill">Real 30-min audit</span></div>
+  <h3>{e(t)}</h3>
+  <div class="scenario-rows">
+    <div class="scenario-row"><span class="k">Before call</span><span>{e(b)}</span></div>
+    <div class="scenario-row"><span class="k">What we spot</span><b>{e(s)}</b></div>
+    <div class="scenario-row"><span class="k">Impact</span><span>{e(imp)}</span></div>
+  </div>
+</article>''' for i, (t, b, s, imp) in enumerate(scenarios)
+    )
+
+    main = f'''<section class="hero"><div class="corner-marks" aria-hidden="true"><span class="tick"></span><span class="tick"></span><span class="tick"></span><span class="tick"></span></div><div class="wrap">
+<div class="hero-grid"><div class="hero-copy hero-in">
+<span class="pill"><span class="dot dot-live" style="color:var(--live)"></span>Free 30-Minute AI Business Consultation · Open to All Businesses</span>
+<h1 class="display">Get an honest, engineering-led AI roadmap for your business in 30 minutes.</h1>
+<p class="lead">We study what your business does, map how it works, audit the tools you already pay for, and show you exactly where AI and automation help you run faster and grow—with zero sales pressure.</p>
+<div class="btn-row">{book_btn(track="book_call_consult_hero")}{btn("See the 30-min agenda", "#agenda", "ghost", arrow=False)}{wa_btn("Chat on WhatsApp")}</div>
+</div>
+<aside class="hero-side hero-in" aria-label="Consultation summary"><dl class="meta">
+  <div><dt>Duration</dt><dd>30 minutes, 1-on-1</dd></div>
+  <div><dt>Cost</dt><dd>100% Free</dd></div>
+  <div><dt>With whom</dt><dd>Genartml AI Engineers</dd></div>
+  <div><dt>Focus</dt><dd>Workflows, Tools &amp; ROI</dd></div>
+  <div><dt>Obligation</dt><dd>Zero pitch trap</dd></div>
+</dl></aside>
+</div>
+</div></section>
+
+<section class="proof" aria-label="Consultation guarantees"><div class="wrap">
+<div class="proof-item"><span class="label">Format</span><b>1-on-1 Video Call (Meet / Zoom)</b></div>
+<div class="proof-item"><span class="label">Existing tools</span><b>CRM, WhatsApp, Sheets, ERP &amp; AI</b></div>
+<div class="proof-item"><span class="label">Honesty rule</span><b>We tell you if you don't need AI</b></div>
+<div class="proof-item"><span class="label">Booking</span><b>Instant slot via Cal.com</b></div>
+</div></section>
+
+<section class="band" id="agenda"><div class="wrap">{eyebrow("01", "Inside the 30 minutes")}
+<div class="sec-head reveal"><h2 class="h2">Every minute is structured around your business, not a slide deck.</h2><p class="lead">Here is the exact four-part audit we run live on your 30-minute AI consultation call.</p></div>
+<div class="audit-phases">{phase_cards}</div>
+</div></section>
+
+<section class="band band-black"><div class="wrap">{eyebrow("02", "Why this call helps you grow")}
+<div class="sec-head reveal"><h2 class="h2">Why founders and operators book this call before spending a rupee.</h2><p class="lead">Most AI agencies try to sell you software before understanding how your business makes money. We do the opposite.</p></div>
+<div class="why-grid">
+  <article class="why-card reveal d1">
+    <div class="top"><span class="code">VALUE / 01</span><span class="pill">Stack First</span></div>
+    <h3>Optimize What You Already Pay For</h3>
+    <p>Before recommending anything new, we examine your existing CRMs, Google Sheets, WhatsApp setup, Tally/ERP, or ChatGPT accounts to uncover immediate efficiency gains with zero extra software spend.</p>
+    <div class="why-foot"><span class="dot dot-live"></span><span>Zero wasted subscriptions</span></div>
+  </article>
+  <article class="why-card reveal d2">
+    <div class="top"><span class="code">VALUE / 02</span><span class="pill">Honest Advice</span></div>
+    <h3>We Tell You When You Don't Need AI</h3>
+    <p>If plain automation, a simple webhook, or a process tweak solves your bottleneck better than an AI model, we say so plainly on the call. You get an engineering recommendation, not a sales quota.</p>
+    <div class="why-foot"><span class="dot dot-live"></span><span>No-BS engineering verdict</span></div>
+  </article>
+  <article class="why-card reveal d3">
+    <div class="top"><span class="code">VALUE / 03</span><span class="pill">Faster Growth</span></div>
+    <h3>Built Around Revenue &amp; Speed</h3>
+    <p>We focus strictly on efficiency that helps you grow faster: sub-minute lead responses, zero dropped follow-ups, automated back-office reporting, and giving your team hours back every single week.</p>
+    <div class="why-foot"><span class="dot dot-live"></span><span>Measured in hours &amp; revenue</span></div>
+  </article>
+</div>
+
+<div class="why-compare reveal">
+  <div class="why-compare-head">
+    <div><span class="label">How this call is different</span><h3 class="h3" style="margin-top:8px">A real working session, not a generic sales qualifying call.</h3></div>
+    <span class="pill pill-solid"><span class="dot dot-live"></span>30-Min Audit</span>
+  </div>
+  <div class="diff-table">
+    <div class="diff-row diff-head">
+      <div class="diff-cell diff-feature">What Happens</div>
+      <div class="diff-cell diff-other">Typical Agency "Discovery" Call</div>
+      <div class="diff-cell diff-us">Genartml 30-Min AI Consultation</div>
+    </div>
+    <div class="diff-row">
+      <div class="diff-cell diff-feature"><b>Who You Speak With</b></div>
+      <div class="diff-cell diff-other"><span class="diff-icon bad">✕</span> Commissioned sales rep reading a script</div>
+      <div class="diff-cell diff-us"><span class="diff-icon good">✓</span> <b>AI engineers &amp; leadership</b> who ship live AI products daily</div>
+    </div>
+    <div class="diff-row">
+      <div class="diff-cell diff-feature"><b>Existing Tools</b></div>
+      <div class="diff-cell diff-other"><span class="diff-icon bad">✕</span> Tells you to replace your tools with their platform</div>
+      <div class="diff-cell diff-us"><span class="diff-icon good">✓</span> <b>Audits your current tools</b> and shows how to make them work better</div>
+    </div>
+    <div class="diff-row">
+      <div class="diff-cell diff-feature"><b>AI Advice</b></div>
+      <div class="diff-cell diff-other"><span class="diff-icon bad">✕</span> Pushes expensive AI on every problem</div>
+      <div class="diff-cell diff-us"><span class="diff-icon good">✓</span> <b>Tells you honestly</b> if you don't need AI and what works instead</div>
+    </div>
+    <div class="diff-row">
+      <div class="diff-cell diff-feature"><b>Walkaway Value</b></div>
+      <div class="diff-cell diff-other"><span class="diff-icon bad">✕</span> Just a follow-up email asking for your budget</div>
+      <div class="diff-cell diff-us"><span class="diff-icon good">✓</span> <b>Clear 2–3 step automation &amp; efficiency blueprint</b> you keep either way</div>
+    </div>
+  </div>
+</div>
+</div></section>
+
+<section class="band band-fill"><div class="wrap">{eyebrow("03", "Real examples")}
+<div class="sec-head reveal"><h2 class="h2">What we typically uncover in 30 minutes.</h2><p class="lead">Four common patterns across service businesses, clinics, manufacturers, and fast-growing teams.</p></div>
+<div class="audit-scenarios">{scen_cards}</div>
+</div></section>
+
+<section class="band band-black"><div class="wrap">{eyebrow("04", "Who this is for")}
+<div class="sec-head reveal"><h2 class="h2">Built for businesses serious about speed and efficiency.</h2><p class="lead">So you know before booking whether this 30-minute consultation is right for your stage.</p></div>
+<div class="audit-fit">
+  <div class="fit-box is-yes reveal d1">
+    <span class="pill"><span class="dot dot-live" style="color:var(--live)"></span>Book this call if</span>
+    <h3>You want practical AI &amp; automation clarity</h3>
+    <ul>
+      <li>{CHECK}<span>Your team spends hours every week copying data across WhatsApp, Sheets, email, or your CRM.</span></li>
+      <li>{CHECK}<span>Enquiries or phone leads sit unanswered for hours, costing your business revenue.</span></li>
+      <li>{CHECK}<span>You already pay for AI tools or automation software and want to know how to actually make them pay off.</span></li>
+      <li>{CHECK}<span>You want an honest engineering second opinion before spending money on custom AI development.</span></li>
+    </ul>
+  </div>
+  <div class="fit-box reveal d2">
+    <span class="pill">Not the right fit if</span>
+    <h3>When to skip this call</h3>
+    <ul>
+      <li><span>— You are looking for general AI news, prompt tricks, or consumer ChatGPT tutorials with no business workflow.</span></li>
+      <li><span>— You want an hourly contractor to experiment indefinitely with no defined business outcome.</span></li>
+      <li><span>— You only need a standalone phone voice agent demo (head straight to <a href="{VOICE_URL}" style="text-decoration:underline;color:#fff">voice.genartml.com</a>).</span></li>
+    </ul>
+  </div>
+</div>
+</div></section>
+
+<section class="band" id="book-now"><div class="wrap">{eyebrow("05", "Reserve your slot")}
+<div class="book-hub" style="align-items:start">
+  <div class="reveal">
+    <h2 class="h2">Tell us about your business, then pick your 30-minute slot.</h2>
+    <p class="lead" style="margin-top:16px">Filling this quick 60-second intake lets our engineers study your business, tools, and bottlenecks <em>before</em> the call—so every minute of your 30-minute consultation is actionable.</p>
+    <div class="book-steps">
+      <div class="book-step"><span class="n">01</span><div><b>Share your business &amp; contact details</b><span>Tell us your industry, team size, existing tools, and what slows your team down.</span></div></div>
+      <div class="book-step"><span class="n">02</span><div><b>Pick your 30-minute slot on Cal.com</b><span>As soon as you submit, your personalized Cal.com calendar opens with your details pre-filled.</span></div></div>
+      <div class="book-step"><span class="n">03</span><div><b>Get your custom AI &amp; efficiency roadmap</b><span>Leave the call knowing exactly what to automate, what to optimize, and what to skip.</span></div></div>
+    </div>
+  </div>
+  <div class="consult-form-wrap reveal d1">
+    <form class="form-card" id="consult-booking" data-consult-form novalidate>
+      <div class="consult-step-bar">
+        <span class="code">STEP 1 OF 2</span>
+        <span class="pill"><span class="dot dot-live" style="color:var(--live)"></span>Required before booking</span>
+      </div>
+      <h2>Your business details</h2>
+      <p>Once submitted, you immediately unlock Cal.com to choose your 30-minute time slot.</p>
+      <div class="fields">
+        <div class="field"><label for="cb-name">Your name</label><input id="cb-name" name="name" type="text" autocomplete="name" required placeholder="e.g. Aarav Mehta"><span class="err">Please enter your name.</span></div>
+        <div class="field"><label for="cb-email">Work email</label><input id="cb-email" name="email" type="email" autocomplete="email" required placeholder="you@company.com"><span class="err">Please enter a valid work email.</span></div>
+        <div class="field"><label for="cb-phone">Phone / WhatsApp</label><input id="cb-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required placeholder="+91 98765 43210"><span class="err">Please enter your phone or WhatsApp number.</span></div>
+        <div class="field"><label for="cb-company">Business / Company name</label><input id="cb-company" name="company" type="text" autocomplete="organization" required placeholder="Company Pvt. Ltd."><span class="err">Please enter your business name.</span></div>
+        <div class="field"><label for="cb-type">Industry / Business type</label><select id="cb-type" name="business_type" required><option value="" disabled selected>Choose industry</option><option value="Real Estate &amp; Construction">Real Estate &amp; Construction</option><option value="Healthcare &amp; Clinics">Healthcare &amp; Clinics</option><option value="Education &amp; Coaching">Education &amp; Coaching</option><option value="Manufacturing &amp; Trading">Manufacturing &amp; Trading</option><option value="E-commerce &amp; Retail">E-commerce &amp; Retail</option><option value="SaaS &amp; Technology">SaaS &amp; Technology</option><option value="Professional Services / Agency">Professional Services / Agency</option><option value="Other">Other</option></select><span class="err">Please select your industry.</span></div>
+        <div class="field"><label for="cb-size">Team size</label><select id="cb-size" name="team_size" required><option value="" disabled selected>Choose team size</option><option value="Solo / 1–5 people">Solo / 1–5 people</option><option value="6–20 people">6–20 people</option><option value="21–50 people">21–50 people</option><option value="51–200 people">51–200 people</option><option value="200+ people">200+ people</option></select><span class="err">Please select your team size.</span></div>
+        <div class="field full"><label for="cb-website">Website or LinkedIn URL <span class="opt">(optional)</span></label><input id="cb-website" name="website" type="url" placeholder="https://yourcompany.com"></div>
+        <div class="field full"><label for="cb-tools">Existing tools or AI software you use <span class="opt">(optional)</span></label><input id="cb-tools" name="existing_tools" type="text" placeholder="e.g. Google Sheets, WhatsApp Business, Zoho/HubSpot, Tally, ChatGPT"></div>
+        <div class="field full"><label for="cb-goal">How your business works &amp; what slows you down</label><textarea id="cb-goal" name="bottleneck" required placeholder="Briefly share what your business sells, where manual tasks take time, or what you want AI/automation to improve."></textarea><span class="err">Please share a few lines about your business or bottleneck.</span></div>
+        <label class="check"><input type="checkbox" name="consent" required><span>I agree that Genartml may review these details for my consultation, per the <a href="/privacy/">privacy policy</a>.</span></label>
+        <div class="hp" aria-hidden="true"><label for="cb-hp">Leave this empty</label><input id="cb-hp" name="company_website" type="text" tabindex="-1" autocomplete="off"></div>
+      </div>
+      <div class="form-status" role="alert" hidden></div>
+      <div class="form-foot">
+        <p>Confidential · NDA available on request</p>
+        <button class="btn btn-primary" type="submit" data-track="consult_intake_submit">Continue to Pick 30-Min Slot {ARROW}</button>
+      </div>
+    </form>
+  </div>
+</div>
+</div></section>
+
+{faq_block(CONSULTATION_FAQ, "06", "Consultation questions, answered.", "Everything you might want to know before booking your 30-minute slot.", band="band-fill")}
+{cta_band()}'''
+    add("/ai-consultation/", "Free 30-Minute AI Consultation Call | Business AI Audit | Genartml",
+        "Book a free 30-minute AI consultation call with Genartml. We understand your business, audit your existing tools, find high-ROI AI opportunities, and tell you honestly what you need.",
+        main, [{"@context": "https://schema.org", "@type": "Service", "name": "Free 30-Minute AI Business Consultation", "serviceType": "AI Consulting",
+                "description": "Free 30-minute 1-on-1 AI and automation audit for businesses: workflow mapping, existing software optimization, and honest AI feasibility recommendations.",
+                "provider": {"@id": SITE_URL + "/#org"}, "areaServed": ["IN", "Worldwide"], "url": SITE_URL + "/ai-consultation/",
+                "offers": {"@type": "Offer", "price": "0", "priceCurrency": "INR", "availability": "https://schema.org/InStock"}},
+               faq_ld(CONSULTATION_FAQ), crumbs_ld([("Home", "/"), ("AI Consultation", "/ai-consultation/")])])
+
 def services_index():
-    rows = "".join(f'''<a href="/services/{s["slug"]}/" class="reveal"><span class="code">{s["code"]}</span><b>{e(s["name"])}</b><span class="d">{e(s["short"])}</span></a>''' for s in SERVICES)
     cards = ""
     for i, s in enumerate(SERVICES):
-        cards += f'''<article class="svc-card reveal d{i%3+1}"><div class="top"><span class="code">{s["code"]}</span><span class="pill">Fixed timeline</span></div><div class="art">{ART[s["slug"]]}</div><h3><a class="stretched" href="/services/{s["slug"]}/">{e(s["name"])}</a></h3><p>{e(s["value"])}</p><div class="foot"><span class="from"><b>{e(s["days"])}</b></span><a class="link-arrow" href="/services/{s["slug"]}/">View deliverables &amp; scope {ARROW}</a></div></article>'''
-    main = f'''<section class="page-head"><div class="wrap"><span class="label muted">Services</span><h1 class="h1" style="margin-top:20px">Five services, each with a fixed scope.</h1><p class="lead">AI workflows, voice AI agents, websites, custom software and monthly care. Every package lists its price, delivery date, included support and exact deliverables.</p><div class="btn-row">{book_btn()}{btn("Compare all packages", "/packages/", "ghost")}</div></div></section>
+        is_voice = s["slug"] == "voice-ai-agents"
+        shref = svc_href(s["slug"])
+        pill_txt = "voice.genartml.com" if is_voice else "Fixed timeline"
+        foot_txt = f'Visit voice.genartml.com {EXT.replace("<svg", "<svg style=\'width:14px;height:14px\'")}' if is_voice else f'View deliverables &amp; scope {ARROW}'
+        cards += f'''<article class="svc-card reveal d{i%3+1}"><div class="top"><span class="code">{s["code"]}</span><span class="pill">{pill_txt}</span></div><div class="art">{ART[s["slug"]]}</div><h3><a class="stretched" href="{shref}">{e(s["name"])}</a></h3><p>{e(s["value"])}</p><div class="foot"><span class="from"><b>{e(s["days"])}</b></span><a class="link-arrow" href="{shref}">{foot_txt}</a></div></article>'''
+    main = f'''<section class="page-head"><div class="wrap"><span class="label muted">Services</span><h1 class="h1" style="margin-top:20px">Five services, plus a free 30-minute AI consultation.</h1><p class="lead">Not sure where to start? Book a free 30-minute AI consultation call first, or explore AI workflows, Voice AI Agents (on voice.genartml.com), websites, custom software and monthly care.</p><div class="btn-row">{book_btn(track="book_call_services")}{btn("Explore 30-Min AI Consultation", "/ai-consultation/", "ghost")}{btn("Compare all packages", "/packages/", "ghost")}</div></div></section>
 <section class="band" style="padding-top:0"><div class="wrap"><div class="svc-grid">{cards}</div></div></section>{cta_band()}'''
-    add("/services/", "Services | AI workflows, voice agents, websites, software | Genartml",
-        "Five Genartml services with fixed scope: AI Workflows, Voice AI Agents, Websites, Software Development and Care Plans.", main,
+    add("/services/", "Services | AI consultancy, workflows, voice agents, websites, software | Genartml",
+        "Genartml services: Free 30-minute AI consultation, AI Workflows, Voice AI Agents (voice.genartml.com), Websites, Software Development and Care Plans.", main,
         [crumbs_ld([("Home", "/"), ("Services", "/services/")])])
 
 def service_page(s):
+    if s["slug"] == "voice-ai-agents":
+        return
     tiers = "".join(tier_card(s, t) for t in s["tiers"])
     uses = "".join(f'<div class="use reveal d{i+1}"><span class="n">0{i+1}</span><h3>{e(a)}</h3><p>{e(b)}</p><div class="flow">{"".join(f"<span>{e(x)}</span>" for x in fl)}</div></div>' for i, (a, b, fl) in enumerate(s["uses"]))
     steps = ""
@@ -510,7 +794,7 @@ def service_page(s):
         b = b or s["build_step"]
         steps += f'<div class="step reveal d{min(i,4)}"><span class="n">0{i+1}</span><h3>{e(a)}</h3><p>{e(b)}</p></div>'
     costs = "".join(f'<li><span>{e(a)}</span><span>{e(b)}</span></li>' for a, b in s["costs"])
-    rel = "".join(f'<a href="/services/{o["slug"]}/"><span class="code">{o["code"]}</span><b>{e(o["name"])}</b><span class="d">{e(o["short"])}</span></a>' for o in SERVICES if o["slug"] != s["slug"])
+    rel = "".join(f'<a href="{svc_href(o["slug"])}"><span class="code">{o["code"]}</span><b>{e(o["name"])}</b><span class="d">{e(o["short"])}</span></a>' for o in SERVICES if o["slug"] != s["slug"])
     first, last = s["tiers"][0], s["tiers"][-1]
     care = s["slug"] == "care-plans"
     facts = (f'<div><dt>Commercials</dt><dd>{"Fixed monthly plan" if care else "Fixed, in writing"}</dd></div>'
@@ -518,7 +802,7 @@ def service_page(s):
                 f'<div><dt>Delivery</dt><dd>{e(first["delivery"].split(" ")[0])} to {e(last["delivery"].replace(" working days", ""))} working days</dd></div><div><dt>Support included</dt><dd>30 to 90 days</dd></div>')
              + '<div><dt>Ownership</dt><dd>Yours on final payment</dd></div>')
     main = f'''<section class="page-head"><div class="wrap"><a class="crumb" href="/services/">{ARROW} All services</a>
-<div class="ph-grid"><div><span class="label muted">{s["code"]} · {e(s["name"])}</span><h1 class="h1" style="margin-top:20px">{e(s["h1"])}</h1><p class="lead">{e(s["intro"])}</p><div class="btn-row"><a class="btn btn-primary" href="#tiers">See the packages{ARROW}</a>{book_btn("Book a free call", "ghost")}</div></div>
+<div class="ph-grid"><div><span class="label muted">{s["code"]} · {e(s["name"])}</span><h1 class="h1" style="margin-top:20px">{e(s["h1"])}</h1><p class="lead">{e(s["intro"])}</p><div class="btn-row"><a class="btn btn-primary" href="#tiers">See the packages{ARROW}</a>{book_btn("Book Free 30-Min AI Call", "ghost")}</div></div>
 <div><dl class="keyfacts">{facts}</dl></div></div></div></section>
 <section class="band band-fill" id="tiers"><div class="wrap">{eyebrow("01", "Scope tiers")}
 <div class="sec-head reveal"><h2 class="h2">Three packages. Pick one, or start with a call.</h2><div class="lead" style="display:flex;flex-direction:column;gap:16px;align-items:flex-start"><p>Every package is fixed in writing before kickoff. Your price comes in the proposal, within 48 hours of the call.</p></div></div>
@@ -527,7 +811,7 @@ def service_page(s):
 <div class="sec-head reveal"><h2 class="h2">What this looks like in a real business.</h2><p class="lead">Four examples of what we can build, in plain words. Yours will be scoped to your tools and your team.</p></div>
 <div class="uses">{uses}</div></div></section>
 <section class="band band-black"><div class="wrap">{eyebrow("03", "How it works")}
-<div class="sec-head reveal"><h2 class="h2">From discovery to go-live.</h2><p class="lead">Five steps, with a live test link every Friday so you see progress instead of hearing about it.</p></div>
+<div class="sec-head reveal"><h2 class="h2">From consultation to go-live.</h2><p class="lead">Five steps, with a live test link every Friday so you see progress instead of hearing about it.</p></div>
 <div class="steps">{steps}</div></div></section>
 <section class="band"><div class="wrap">{eyebrow("04", "Running costs")}
 <div class="costs reveal"><div><span class="zero">0%</span><h2 class="h3" style="margin-top:16px">Agency markup on platform costs.</h2><p class="lead" style="margin-top:16px;font-size:17px">{e(s["costs_intro"])}</p></div><div><span class="label muted" style="display:block;margin-bottom:12px">Billed at source, to your account</span><ul>{costs}</ul></div></div></div></section>
@@ -550,18 +834,19 @@ def pricing():
                  "websites": "Included with every website: domain and hosting set up in your name, SSL, two rounds of design changes and the full source files on final payment.",
                  "software-development": "Included: a written specification and screen designs approved before coding, a weekly test link, deployment and transfer of code, designs and documentation.",
                  "care-plans": "Billed monthly in advance with a 3-month minimum and 30 days notice to stop. Pay for a year upfront and get two months free."}[s["slug"]]
-        groups += f'''<div class="matrix-group" data-group="{s["slug"]}"><div class="mg-head"><div><span class="code">{s["code"]}</span><h2>{e(s["name"])}</h2><p>{e(s["value"])}</p></div><div><a class="link-arrow" href="/services/{s["slug"]}/">Scope, process and FAQ {ARROW}</a></div></div>
+        scope_label = "Explore voice.genartml.com" if s["slug"] == "voice-ai-agents" else "Scope, process and FAQ"
+        groups += f'''<div class="matrix-group" data-group="{s["slug"]}"><div class="mg-head"><div><span class="code">{s["code"]}</span><h2>{e(s["name"])}</h2><p>{e(s["value"])}</p></div><div><a class="link-arrow" href="{svc_href(s["slug"])}">{scope_label} {ARROW}</a></div></div>
 <div class="tiers">{"".join(tier_card(s, t, "pricing") for t in s["tiers"])}</div><p class="mg-note">{INFO}<span>{e(notes)}</span></p></div>'''
     addons = "".join(f'<tr><td>{e(a)}</td><td class="r">{e(d)}</td></tr>' for a, i, u, d in ADDONS)
     main = f'''<section class="page-head"><div class="wrap"><div class="ph-grid"><div><span class="label muted">Scope and packages</span><h1 class="h1" style="margin-top:20px">Fixed scope. Written before we start.</h1>
 <p class="lead">Hourly billing rewards the builder for taking longer. With a fixed scope, the deliverables, the price and the delivery date are written into the proposal and signed before work begins. If something takes us longer than planned, that is our cost. If you want something new, you see its fixed price before it starts.</p>
-<div class="btn-row">{book_btn("Get a fixed-price proposal", track="book_call_packages")}</div></div>
+<div class="btn-row">{book_btn(track="book_call_packages")}</div></div>
 <div><dl class="keyfacts"><div><dt>Proposal</dt><dd>Within 48 hours of the call</dd></div><div><dt>Quote validity</dt><dd>30 days</dd></div><div><dt>Hourly billing</dt><dd>Never</dd></div><div><dt>Changes</dt><dd>Fixed-price change requests</dd></div></dl></div></div></div></section>
 <div class="price-bar" id="matrix"><div class="wrap"><div class="tabs" role="tablist" aria-label="Filter packages" data-filter>{tabs}</div>{cur_toggle()}</div></div>
 <section class="band" style="padding-top:0"><div class="wrap">{groups}</div></section>
 <section class="band band-tight" data-enterprise><div class="wrap"><div class="enterprise reveal"><div><span class="label" style="color:var(--paper-55)">Custom architecture</span><h2 class="h2" style="margin-top:20px">A platform that does not fit a standard tier.</h2>
-<p class="lead">Multi-team systems, several products talking to each other, or a roadmap measured in quarters. We start with a paid discovery, fix the architecture and the price for each phase, and build in fixed-price phases from there.</p>
-<div class="btn-row">{book_btn("Book a 20-minute discovery call", track="book_call_enterprise")}<a class="btn btn-ghost" href="/contact/?service=not-sure&amp;source=brief" data-track="send_brief">Send project brief{ARROW}</a></div></div>
+<p class="lead">Multi-team systems, several products talking to each other, or a roadmap measured in quarters. We start with a free 30-minute AI consultation, fix the architecture and the price for each phase, and build in fixed-price phases from there.</p>
+<div class="btn-row">{book_btn(track="book_call_enterprise")}<a class="btn btn-ghost" href="/contact/?service=not-sure&amp;source=brief" data-track="send_brief">Send project brief{ARROW}</a></div></div>
 <div><dl><div><dt>Paid discovery</dt><dd>Adjusted against the build</dd></div><div><dt>Commercials</dt><dd>Fixed price per phase</dd></div><div><dt>Payment</dt><dd>50% to start, 50% on sign-off, per phase</dd></div><div><dt>Support</dt><dd>90 days included</dd></div></dl></div></div></div></section>
 <section class="band"><div class="wrap">{eyebrow("A", "Add-ons")}<div class="sec-head reveal"><h2 class="h2">Extras at a fixed price.</h2><p class="lead">Add any of these to a package. Each has its own price and delivery time, so a change in scope never becomes an hourly charge.</p></div>
 <div class="table-scroll reveal"><table class="addons"><thead><tr><th>Add-on</th><th class="r">Delivery</th></tr></thead><tbody>{addons}<tr><td>Rush delivery (timeline cut by up to 40%)</td><td class="r">As agreed</td></tr></tbody></table></div></div></section>
@@ -589,7 +874,7 @@ def work():
 <section class="band band-fill"><div class="wrap">{eyebrow("02", "Client case studies")}
 <div class="sec-head reveal"><h2 class="h2">Client work, with the client's permission.</h2><p class="lead">Each case study shows the industry, the bottleneck, what we built, a measured outcome and a quote from the client.</p></div>
 <div class="cases" data-cases data-show-if="caseStudies" hidden></div>
-<div class="empty-note reveal" data-hide-if="caseStudies"><img src="/assets/img/genartml-icon-black.png" alt="" width="48" height="48"><div><h3 class="h4">Case studies are published once each client approves.</h3><p class="muted" style="margin-top:6px">We do not publish client names, numbers or quotes without written sign-off. Ask us on a call and we will walk you through relevant work under NDA.</p><div class="btn-row" style="margin-top:16px">{book_btn("Book a free call", "ghost", "btn-sm")}</div></div></div>
+<div class="empty-note reveal" data-hide-if="caseStudies"><img src="/assets/img/genartml-icon-black.png" alt="" width="48" height="48"><div><h3 class="h4">Case studies are published once each client approves.</h3><p class="muted" style="margin-top:6px">We do not publish client names, numbers or quotes without written sign-off. Ask us on a call and we will walk you through relevant work under NDA.</p><div class="btn-row" style="margin-top:16px">{book_btn("Book Free 30-Min AI Call", "ghost", "btn-sm")}</div></div></div>
 </div></section>{cta_band()}'''
     add("/work/", "Our work | Evoluter, Extuter and client systems | Genartml",
         "Software and AI systems in production: Evoluter for UPSC aspirants, Extuter for JEE and NEET students, and approved client case studies.", main,
@@ -629,9 +914,9 @@ def about():
         [ORG_LD, crumbs_ld([("Home", "/"), ("About", "/about/")])])
 
 def contact():
-    opts = [("", "Choose a service"), ("ai-workflows", "AI Workflows"), ("voice-ai-agents", "Voice AI"), ("websites", "Website"), ("software-development", "Custom Software"), ("care-plans", "Care Plan"), ("not-sure", "Not sure yet")]
+    opts = [("", "Choose a service"), ("ai-consultation", "Free 30-Minute AI Consultation"), ("ai-workflows", "AI Workflows"), ("voice-ai-agents", "Voice AI (voice.genartml.com)"), ("websites", "Website"), ("software-development", "Custom Software"), ("care-plans", "Care Plan"), ("not-sure", "Not sure yet")]
     o = "".join(f'<option value="{v}"{" disabled" if not v else ""}{" selected" if not v else ""}>{e(l)}</option>' for v, l in opts)
-    main = f'''<section class="page-head" style="padding-bottom:var(--s6)"><div class="wrap"><span class="label muted">Contact and discovery</span><h1 class="h1" style="margin-top:20px">Tell us about the work your team does by hand.</h1><p class="lead">We reply with a time for a 20-minute call. After the call you get a written proposal with a fixed price and delivery date.</p></div></section>
+    main = f'''<section class="page-head" style="padding-bottom:var(--s6)"><div class="wrap"><span class="label muted">Contact and AI consultation</span><h1 class="h1" style="margin-top:20px">Tell us about the work your team does by hand.</h1><p class="lead">Book a free 30-minute AI consultation call on Cal.com, or send a brief below and we will reply with a call time.</p><div class="btn-row" style="margin-top:24px">{book_btn(track="book_call_contact")}{btn("See 30-Min AI Audit Agenda", "/ai-consultation/", "ghost")}</div></div></section>
 <section class="band" style="padding-top:0"><div class="wrap"><div class="contact-grid">
 <div class="contact-left">
 <div class="channels">
@@ -641,10 +926,10 @@ def contact():
 <div class="channel"><span class="ic">{PIN}</span><span><span class="label">Office</span><b data-fill="officeAddress">Ahmedabad, Gujarat, India</b></span><span></span></div>
 <div class="channel" data-show-if="officeHours" hidden><span class="ic">{CLOCK}</span><span><span class="label">Office hours</span><b data-fill="officeHours"></b></span><span></span></div>
 </div>
-<div class="promise-box"><span class="label">Our promise</span><p>Written proposal and fixed timeline delivered within 48 hours.</p><ol><li>We read your brief and reply with a call time.</li><li>20-minute discovery call, free.</li><li>Fixed-scope proposal within 48 hours of the call.</li></ol></div>
+<div class="promise-box"><span class="label">Our promise</span><p>Honest AI roadmap in 30 minutes. Fixed-scope proposal within 48 hours if you build with us.</p><ol><li>We read your brief and reply with a call time.</li><li>Free 30-minute AI consultation call.</li><li>Clear action plan—and fixed-scope proposal if needed.</li></ol></div>
 </div>
 <div class="contact-right"><form class="form-card" id="enquiry" novalidate action="/contact/thank-you/" method="post">
-<h2>Project enquiry</h2><p>Fields marked optional can be left empty.</p>
+<h2>Project &amp; consultation enquiry</h2><p>Fields marked optional can be left empty.</p>
 <div class="chosen" hidden><span><span class="label">Selected package</span><b></b><br><span class="small muted meta"></span></span><button type="button">Remove</button></div>
 <input type="hidden" name="package" id="f-package" value="">
 <div class="fields">
@@ -653,7 +938,7 @@ def contact():
 <div class="field"><label for="f-phone">Phone or WhatsApp <span class="opt">(optional)</span></label><input id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel"></div>
 <div class="field"><label for="f-company">Company name <span class="opt">(optional)</span></label><input id="f-company" name="company" type="text" autocomplete="organization"></div>
 <div class="field full"><label for="f-service">Service</label><select id="f-service" name="service" required>{o}</select><span class="err">Please choose a service, or pick "Not sure yet".</span></div>
-<div class="field full"><label for="f-brief">Project brief</label><textarea id="f-brief" name="brief" placeholder="Describe the current manual bottleneck. What does your team do by hand today, which tools do you use, and when do you need it live?"></textarea><span class="hint">A few lines is enough. We will ask the rest on the call.</span></div>
+<div class="field full"><label for="f-brief">Project brief</label><textarea id="f-brief" name="brief" placeholder="Describe your business, existing tools/AI software, and what manual bottlenecks you want to improve."></textarea><span class="hint">A few lines is enough. We will cover the rest on the 30-minute call.</span></div>
 <label class="check"><input type="checkbox" id="f-consent" name="consent" required><span>I agree that Genartml may use these details to reply to my enquiry, as described in the <a href="/privacy/">privacy policy</a>.</span></label>
 <div class="hp" aria-hidden="true"><label for="f-hp">Leave this empty</label><input id="f-hp" name="company_website" type="text" tabindex="-1" autocomplete="off"></div>
 </div>
@@ -661,8 +946,8 @@ def contact():
 <div class="form-foot"><p>We never share your details. NDA available on request.</p><button class="btn btn-primary" type="submit">Send message {ARROW}</button></div>
 </form></div>
 </div></div></section>'''
-    add("/contact/", "Contact | Book a free discovery call | Genartml",
-        "Tell us about the manual work slowing your team down. Free 20-minute call, then a written fixed-scope proposal within 48 hours.", main,
+    add("/contact/", "Contact | Book a Free 30-Minute AI Consultation | Genartml",
+        "Tell us about the manual work slowing your team down. Free 30-minute AI consultation call, then a clear roadmap and fixed-scope proposal.", main,
         [{"@context": "https://schema.org", "@type": "ContactPage", "name": "Contact Genartml", "url": SITE_URL + "/contact/"}, crumbs_ld([("Home", "/"), ("Contact", "/contact/")])])
 
 def thanks():
@@ -671,9 +956,9 @@ def thanks():
 <h1 class="h1" style="margin-top:16px" data-thanks-name>Thank you.</h1>
 <p class="lead">We have your brief. Here is what happens next.</p><p class="small muted" data-thanks-service hidden style="margin-top:12px"></p>
 <div class="timeline"><div><span>Next</span><span><b>We read your brief</b><p>Someone from the team reads it and replies with a time for the call.</p></span></div>
-<div><span>Call</span><span><b>20-minute discovery call</b><p>Free, no obligation. We ask about the work, your tools and your date.</p></span></div>
-<div><span>48 hours</span><span><b>Written proposal</b><p>A fixed price, a fixed delivery date and the exact list of deliverables.</p></span></div></div>
-<div class="btn-row" style="margin-top:40px"><a class="btn btn-primary" href="#" data-book data-show-if="calendarUrl" hidden>Pick a call time now{ARROW}</a>{wa_btn("Chat on WhatsApp")}{btn("Read how we scope projects", "/blog/what-goes-into-a-fixed-scope-proposal/", "ghost")}<a class="btn btn-text" href="/">Back to home</a></div>
+<div><span>Call</span><span><b>Free 30-minute AI consultation call</b><p>Free, no obligation. We study your business, existing tools, and automation opportunities.</p></span></div>
+<div><span>48 hours</span><span><b>Roadmap &amp; proposal</b><p>An honest recommendation, fixed price, fixed delivery date and exact list of deliverables.</p></span></div></div>
+<div class="btn-row" style="margin-top:40px"><a class="btn btn-primary" href="#" data-book-direct data-show-if="calendarUrl" hidden>Pick a 30-min call slot now{ARROW}</a>{wa_btn("Chat on WhatsApp")}{btn("Read how we audit AI in 30 mins", "/blog/free-30-minute-ai-consultation-business-audit/", "ghost")}<a class="btn btn-text" href="/">Back to home</a></div>
 </div></div></section>'''
     add("/contact/thank-you/", "Thank you | Genartml", "Your enquiry reached Genartml. Here is what happens next.", main, noindex=True)
 
@@ -706,9 +991,11 @@ def article(a):
 <div class="wrap">{cover_lead}<div class="article-layout"><nav class="toc" aria-label="In this article"><span class="label">In this article</span><ol>{toc}</ol></nav><div class="prose">{a["body"]}</div></div></div></article>
 <section class="band" style="margin-top:var(--s7)"><div class="wrap">{eyebrow("", "Related articles")}<div class="blog-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">{rel}</div></div></section>
 {cta_band("Want a system like this built for you?", "Tell us what your team does by hand today. Fixed scope, fixed price, fixed timeline.")}'''
+    cov = a.get("cover_image") or ""
+    art_img = (cov if cov.startswith("http") else (SITE_URL + cov if cov.startswith("/") else SITE_URL + "/" + cov)) if cov and "data:" not in cov else (SITE_URL + "/assets/img/og-default.png")
     ld = [{"@context": "https://schema.org", "@type": "Article", "headline": a["title"], "description": a["dek"], "datePublished": a["date"], "dateModified": a["date"],
            "author": {"@type": "Organization", "name": "Team Genartml", "url": SITE_URL + "/about/"}, "publisher": {"@id": SITE_URL + "/#org"},
-           "mainEntityOfPage": url, "image": SITE_URL + "/assets/img/og-default.png", "articleSection": a["cat"]},
+           "mainEntityOfPage": url, "image": art_img, "articleSection": a["cat"]},
           crumbs_ld([("Home", "/"), ("Blog", "/blog/"), (a["title"], f'/blog/{a["slug"]}/')])]
     add(f'/blog/{a["slug"]}/', a["title"] + " | Genartml", a["dek"], main, ld)
 
@@ -767,7 +1054,7 @@ def notfound():
 def head(p, bundle=False):
     canon = SITE_URL + (p["path"] if p["path"] != "/404.html" else "/")
     ld = "".join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in p["ld"])
-    robots = '<meta name="robots" content="noindex">' if p["noindex"] else ""
+    robots = '<meta name="robots" content="noindex">' if p["noindex"] else '<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">'
     return f'''<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{e(p["title"])}</title><meta name="description" content="{e(p["desc"])}">{robots}
 <link rel="canonical" href="{canon}"><meta name="theme-color" content="#0A0A0A">
@@ -806,14 +1093,19 @@ def og_image(out):
     d.line((80, 470, 1120, 470), fill=(60, 60, 60), width=1)
     im.save(out)
 
+def write_redirect(path_rel, target, title="Redirecting | Genartml"):
+    fp = os.path.join(DIST, path_rel.lstrip("/"))
+    os.makedirs(os.path.dirname(fp), exist_ok=True)
+    html_r = f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{e(title)}</title><meta name="robots" content="noindex"><link rel="canonical" href="{e(target)}"><meta http-equiv="refresh" content="0; url={e(target)}"><script>window.location.replace("{e(target)}");</script></head><body><p>Redirecting to <a href="{e(target)}">{e(target)}</a>...</p></body></html>'
+    with open(fp, "w", encoding="utf-8") as f: f.write(html_r)
+
 def build():
     global HEADER, FOOTER
     HEADER, FOOTER = header(), footer()
-    home(); services_index()
+    home(); ai_consultation(); services_index()
     for s in SERVICES: service_page(s)
     pricing(); work(); about(); contact(); thanks(); blog_index()
     for a in ARTICLES: article(a)
-    for i in INDUSTRIES: industry(i)
     legal(); notfound()
 
     if os.path.exists(DIST): shutil.rmtree(DIST)
@@ -825,15 +1117,20 @@ def build():
         if fp.endswith("/") or p["path"] == "/": fp = os.path.join(fp, "index.html")
         os.makedirs(os.path.dirname(fp), exist_ok=True)
         with open(fp, "w") as f: f.write(render(p))
-    urls = "".join(f'<url><loc>{SITE_URL}{p["path"]}</loc><lastmod>2026-10-19</lastmod></url>' for p in PAGES if not p["noindex"])
+    urls = "".join(f'<url><loc>{SITE_URL}{p["path"]}</loc><lastmod>2026-12-01</lastmod></url>' for p in PAGES if not p["noindex"])
     with open(os.path.join(DIST, "sitemap.xml"), "w") as f: f.write(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>')
-    with open(os.path.join(DIST, "robots.txt"), "w") as f: f.write(f"User-agent: *\nAllow: /\nDisallow: /contact/thank-you/\nSitemap: {SITE_URL}/sitemap.xml\n")
+    with open(os.path.join(DIST, "robots.txt"), "w") as f: f.write(f"User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /contact/thank-you/\nDisallow: /voice-agent/thank-you/\nSitemap: {SITE_URL}/sitemap.xml\n")
     with open(os.path.join(DIST, "site.webmanifest"), "w") as f: f.write(json.dumps({"name": "Genartml", "short_name": "Genartml", "icons": [{"src": "/assets/img/icon-512.png", "sizes": "512x512", "type": "image/png"}], "theme_color": "#0A0A0A", "background_color": "#FFFFFF", "display": "standalone"}))
-    # Netlify / Cloudflare Pages headers and 404 handling
+    # Netlify / Cloudflare Pages headers and redirects
     with open(os.path.join(DIST, "_headers"), "w") as f: f.write("/*\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Strict-Transport-Security: max-age=31536000; includeSubDomains\n/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n")
-    os.makedirs(os.path.join(DIST, "pricing"), exist_ok=True)
-    with open(os.path.join(DIST, "pricing/index.html"), "w") as f: f.write('<!doctype html><meta charset="utf-8"><title>Packages | Genartml</title><meta name="robots" content="noindex"><link rel="canonical" href="' + SITE_URL + '/packages/"><meta http-equiv="refresh" content="0; url=/packages/"><a href="/packages/">Packages</a>')
-    with open(os.path.join(DIST, "_redirects"), "w") as f: f.write("/pricing/ /packages/ 301\n/pricing /packages/ 301\n")
+    write_redirect("/pricing/index.html", "/packages/", "Packages | Genartml")
+    write_redirect("/services/voice-ai-agents/index.html", VOICE_URL, "Voice AI Agents | Genartml")
+    write_redirect("/voice-agent/index.html", VOICE_URL, "Genartml Voice Agent")
+    write_redirect("/voice-agent/thank-you/index.html", VOICE_URL, "Genartml Voice Agent")
+    for ind in INDUSTRIES:
+        write_redirect(f'/industries/{ind["slug"]}/index.html', "/ai-consultation/", "AI Consultation | Genartml")
+    with open(os.path.join(DIST, "_redirects"), "w") as f:
+        f.write(f"/pricing/ /packages/ 301\n/pricing /packages/ 301\n/services/voice-ai-agents/ {VOICE_URL} 301!\n/services/voice-ai-agents {VOICE_URL} 301!\n/voice-agent/ {VOICE_URL} 301!\n/voice-agent {VOICE_URL} 301!\n/industries/* /ai-consultation/ 301\n/blog/* /blog/post.html?slug=:splat 200\n")
     build_bundle()
     print(len(PAGES), "pages")
 
@@ -862,6 +1159,7 @@ def build_bundle():
   function say(m){ toast.textContent = m; toast.hidden = false; clearTimeout(tt); tt = setTimeout(function(){ toast.hidden = true; }, 2600); }
   function render(url, pushHistory){
     var u = url.split("#"), hash = u[1] || "", pq = u[0].split("?"), path = pq[0] || R.path, q = pq[1] ? "?" + pq[1] : "";
+    if (/^\/(services\/voice-ai-agents|voice-agent)(\/|$)/.test(path)) { location.href = "https://voice.genartml.com"; return; }
     if (!/\/$/.test(path) && !/\.html$/.test(path)) path += "/";
     if (!tpls[path]) { if (/\.pdf$/.test(url)) { say("This file opens on the live site."); return; } path = "/404.html"; }
     if (path === R.path && !q && hash) { var t0 = document.getElementById(hash); if (t0) t0.scrollIntoView({behavior:"smooth"}); return; }

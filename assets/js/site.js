@@ -55,7 +55,7 @@
       if (l) { el.href = l; el.target = "_blank"; el.rel = "noopener"; el.hidden = false; } else el.hidden = true;
     });
     $$("[data-tel]", root).forEach(function (el) { if (has("phone")) el.href = "tel:" + String(C.phone).replace(/[^\d+]/g, ""); });
-    $$("[data-book]", root).forEach(function (el) {
+    $$("[data-book-direct]", root).forEach(function (el) {
       if (has("calendarUrl")) { el.href = C.calendarUrl; el.target = "_blank"; el.rel = "noopener"; }
     });
     $$("[data-social]", root).forEach(function (el) {
@@ -318,7 +318,7 @@
     var p = params();
     var svc = p.get("service"), tier = p.get("tier");
     var sel = $("#f-service", form), brief = $("#f-brief", form), chosen = $(".chosen", form);
-    var map = { "ai-workflows": "ai-workflows", "voice-ai-agents": "voice-ai-agents", "websites": "websites", "software-development": "software-development", "care-plans": "care-plans", "custom": "software-development", "not-sure": "not-sure" };
+    var map = { "ai-consultation": "ai-consultation", "ai-workflows": "ai-workflows", "voice-ai-agents": "voice-ai-agents", "websites": "websites", "software-development": "software-development", "care-plans": "care-plans", "custom": "software-development", "not-sure": "not-sure" };
     if (svc && map[svc] && sel) sel.value = map[svc];
     var pk = svc ? findPackage(svc, tier) : null;
     if (pk && chosen) {
@@ -607,9 +607,244 @@
       });
     });
   }
+  /* ---------- AI Consultation Pre-Booking Form & Modal Gate ---------- */
+  function consultFormFieldsHtml(prefix) {
+    return '<div class="consult-step-bar">' +
+        '<span class="code">STEP 1 OF 2</span>' +
+        '<span class="pill"><span class="dot dot-live" style="color:var(--live)"></span>Required before booking</span>' +
+      '</div>' +
+      '<h2>Book your free 30-minute AI consultation</h2>' +
+      '<p>Share your business details so we prepare for your workflow &amp; tools. Next, pick your Cal.com slot.</p>' +
+      '<div class="fields">' +
+        '<div class="field"><label for="' + prefix + '-name">Your name</label><input id="' + prefix + '-name" name="name" type="text" autocomplete="name" required placeholder="e.g. Aarav Mehta"><span class="err">Please enter your name.</span></div>' +
+        '<div class="field"><label for="' + prefix + '-email">Work email</label><input id="' + prefix + '-email" name="email" type="email" autocomplete="email" required placeholder="you@company.com"><span class="err">Please enter a valid work email.</span></div>' +
+        '<div class="field"><label for="' + prefix + '-phone">Phone / WhatsApp</label><input id="' + prefix + '-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required placeholder="+91 98765 43210"><span class="err">Please enter your phone or WhatsApp number.</span></div>' +
+        '<div class="field"><label for="' + prefix + '-company">Business / Company name</label><input id="' + prefix + '-company" name="company" type="text" autocomplete="organization" required placeholder="Company Pvt. Ltd."><span class="err">Please enter your business name.</span></div>' +
+        '<div class="field"><label for="' + prefix + '-type">Industry / Business type</label><select id="' + prefix + '-type" name="business_type" required><option value="" disabled selected>Choose industry</option><option value="Real Estate & Construction">Real Estate &amp; Construction</option><option value="Healthcare & Clinics">Healthcare &amp; Clinics</option><option value="Education & Coaching">Education &amp; Coaching</option><option value="Manufacturing & Trading">Manufacturing &amp; Trading</option><option value="E-commerce & Retail">E-commerce &amp; Retail</option><option value="SaaS & Technology">SaaS &amp; Technology</option><option value="Professional Services / Agency">Professional Services / Agency</option><option value="Other">Other</option></select><span class="err">Please select your industry.</span></div>' +
+        '<div class="field"><label for="' + prefix + '-size">Team size</label><select id="' + prefix + '-size" name="team_size" required><option value="" disabled selected>Choose team size</option><option value="Solo / 1–5 people">Solo / 1–5 people</option><option value="6–20 people">6–20 people</option><option value="21–50 people">21–50 people</option><option value="51–200 people">51–200 people</option><option value="200+ people">200+ people</option></select><span class="err">Please select your team size.</span></div>' +
+        '<div class="field full"><label for="' + prefix + '-website">Website or LinkedIn URL <span class="opt">(optional)</span></label><input id="' + prefix + '-website" name="website" type="url" placeholder="https://yourcompany.com"></div>' +
+        '<div class="field full"><label for="' + prefix + '-tools">Existing tools or AI software you use <span class="opt">(optional)</span></label><input id="' + prefix + '-tools" name="existing_tools" type="text" placeholder="e.g. Google Sheets, WhatsApp Business, Zoho/HubSpot, Tally, ChatGPT"></div>' +
+        '<div class="field full"><label for="' + prefix + '-goal">How your business works &amp; what slows you down</label><textarea id="' + prefix + '-goal" name="bottleneck" required placeholder="Briefly share what your business sells, where manual tasks take time, or what you want AI/automation to improve."></textarea><span class="err">Please share a few lines about your business or bottleneck.</span></div>' +
+        '<label class="check"><input type="checkbox" name="consent" required><span>I agree that Genartml may review these details for my consultation, per the <a href="/privacy/">privacy policy</a>.</span></label>' +
+        '<div class="hp" aria-hidden="true"><label for="' + prefix + '-hp">Leave this empty</label><input id="' + prefix + '-hp" name="company_website" type="text" tabindex="-1" autocomplete="off"></div>' +
+      '</div>' +
+      '<div class="form-status" role="alert" hidden></div>' +
+      '<div class="form-foot"><p>Confidential · NDA available on request</p><button class="btn btn-primary" type="submit" data-track="consult_intake_submit">Continue to Pick 30-Min Slot <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button></div>';
+  }
+
+  function renderConsultStep2(form, data, calUrl) {
+    var origHtml = form.innerHTML;
+    var first = (data.name || "").trim().split(/\s+/)[0] || "there";
+    form.classList.add("consult-unlocked");
+    form.innerHTML =
+      '<div class="consult-step-bar">' +
+        '<span class="code">STEP 2 OF 2</span>' +
+        '<span class="pill"><span class="dot dot-live" style="color:var(--live)"></span>Details saved</span>' +
+      '</div>' +
+      '<div class="consult-unlocked-head">' +
+        '<span class="consult-unlocked-check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span>' +
+        '<div><h2 style="margin:0;font-size:24px">Thank you, ' + esc(first) + '.</h2><p style="margin:4px 0 0;color:var(--ink-60);font-size:14.5px">Your business details are with our team. Choose your 30-minute time slot below.</p></div>' +
+      '</div>' +
+      '<div class="consult-summary-box">' +
+        '<div><b>Business:</b> ' + esc(data.company) + ' (' + esc(data.business_type) + ' · ' + esc(data.team_size) + ')</div>' +
+        '<div><b>Contact:</b> ' + esc(data.email) + ' · ' + esc(data.phone) + '</div>' +
+        (data.existing_tools ? '<div><b>Existing tools:</b> ' + esc(data.existing_tools) + '</div>' : '') +
+      '</div>' +
+      '<a class="btn btn-primary btn-block" href="' + esc(calUrl) + '" target="_blank" rel="noopener" data-track="consult_open_cal">Pick Your 30-Minute Slot on Cal.com <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></a>' +
+      '<div class="btn-row" style="justify-content:space-between">' +
+        '<button type="button" class="btn btn-text btn-sm" data-consult-edit>Edit business details</button>' +
+        '<a class="btn btn-text btn-sm" href="' + esc(calUrl) + '" target="_blank" rel="noopener">Open Cal.com in new tab</a>' +
+      '</div>';
+
+    var editBtn = $("[data-consult-edit]", form);
+    if (editBtn) {
+      editBtn.addEventListener("click", function () {
+        form.classList.remove("consult-unlocked");
+        form.innerHTML = origHtml;
+        Object.keys(data).forEach(function (k) {
+          var inp = $('[name="' + k + '"]', form);
+          if (inp && inp.type !== "checkbox") inp.value = data[k];
+        });
+        var chk = $('[name="consent"]', form);
+        if (chk) chk.checked = true;
+        delete form.dataset.bound;
+        bindConsultForm(form);
+      });
+    }
+  }
+
+  function bindConsultForm(form) {
+    if (!form || form.dataset.bound) return;
+    form.dataset.bound = "1";
+
+    function setErr(el, on) {
+      var f = el.closest(".field, .check");
+      if (f) f.classList.toggle("invalid", on);
+      el.setAttribute("aria-invalid", on ? "true" : "false");
+    }
+    function validate() {
+      var ok = true, first = null;
+      $$("[required]", form).forEach(function (el) {
+        var bad = el.type === "checkbox" ? !el.checked : !el.value.trim();
+        if (!bad && el.type === "email") bad = !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(el.value.trim());
+        if (!bad && el.name === "phone") bad = el.value.replace(/\D/g, "").length < 7;
+        setErr(el, bad);
+        if (bad) { ok = false; first = first || el; }
+      });
+      if (first) first.focus();
+      return ok;
+    }
+    $$("input, select, textarea", form).forEach(function (el) {
+      var clear = function () { if (el.getAttribute("aria-invalid") === "true") setErr(el, false); };
+      el.addEventListener("input", clear);
+      el.addEventListener("change", clear);
+    });
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var hp = $("[name=company_website]", form);
+      if (hp && hp.value) return;
+      if (!validate()) return;
+
+      var data = {};
+      $$("input, select, textarea", form).forEach(function (el) {
+        if (el.name && el.name !== "company_website") {
+          data[el.name] = el.type === "checkbox" ? (el.checked ? "yes" : "no") : el.value.trim();
+        }
+      });
+
+      var btn = $("button[type=submit]", form);
+      var status = $(".form-status", form);
+      var origLabel = btn ? btn.innerHTML : "";
+      if (btn) { btn.disabled = true; btn.textContent = "Saving your details..."; }
+      if (status) { status.hidden = true; status.textContent = ""; }
+
+      var summary = "[AI CONSULTATION REQUEST]" +
+        "\nPhone/WhatsApp: " + (data.phone || "-") +
+        "\nCompany: " + (data.company || "-") +
+        "\nWebsite: " + (data.website || "-") +
+        "\nIndustry: " + (data.business_type || "-") +
+        "\nTeam Size: " + (data.team_size || "-") +
+        "\nExisting Tools/AI: " + (data.existing_tools || "-") +
+        "\nSource Page: " + currentPath() +
+        "\n\nBusiness Bottleneck / Goal:\n" + (data.bottleneck || "-");
+
+      var baseCal = has("calendarUrl") ? C.calendarUrl : "https://cal.com/team/genartml/discovery-meeting";
+      var calNotes = "Company: " + data.company + " (" + data.business_type + ", " + data.team_size + ") | Phone: " + data.phone + " | Tools: " + (data.existing_tools || "None") + " | Goal: " + data.bottleneck;
+      var calUrl = baseCal + (baseCal.indexOf("?") === -1 ? "?" : "&") +
+        "name=" + encodeURIComponent(data.name) +
+        "&email=" + encodeURIComponent(data.email) +
+        "&notes=" + encodeURIComponent(calNotes.slice(0, 600));
+
+      sess("gm_consult_lead", JSON.stringify({ name: data.name, email: data.email, company: data.company }));
+      track("consult_intake_submit", { industry: data.business_type || "", team_size: data.team_size || "" });
+      track("generate_lead", { source: "ai-consultation" });
+
+      var tasks = [];
+      if (C.supabase && C.supabase.url) {
+        tasks.push(fetch(C.supabase.url + "/rest/v1/contact_messages", {
+          method: "POST",
+          headers: {
+            "apikey": C.supabase.anonKey,
+            "Authorization": "Bearer " + C.supabase.anonKey,
+            "Content-Type": "application/json",
+            "Prefer": "return=minimal"
+          },
+          body: JSON.stringify({
+            name: data.name,
+            email: data.email,
+            message: summary,
+            status: "unread"
+          })
+        }).then(function (r) { if (!r.ok) throw new Error(r.status); }));
+      }
+      if (C.formEndpoint) {
+        tasks.push(fetch(C.formEndpoint, {
+          method: "POST",
+          headers: { "Accept": "application/json", "Content-Type": "application/json" },
+          body: JSON.stringify(data)
+        }));
+      }
+
+      var done = function () { renderConsultStep2(form, data, calUrl); };
+      if (!tasks.length) { setTimeout(done, 250); return; }
+
+      Promise.allSettled(tasks).then(function (results) {
+        var anyOk = results.some(function (r) { return r.status === "fulfilled"; });
+        if (anyOk || BUNDLE) {
+          done();
+        } else {
+          if (btn) { btn.disabled = false; btn.innerHTML = origLabel; }
+          if (status) {
+            status.hidden = false;
+            status.textContent = "Could not save your details right now. Please try again or email " + (C.email || "team@genartml.com") + ".";
+          }
+        }
+      });
+    });
+  }
+
+  function ensureConsultModal() {
+    var modal = $("#consult-modal");
+    if (modal) return modal;
+    modal = document.createElement("div");
+    modal.id = "consult-modal";
+    modal.className = "consult-modal";
+    modal.hidden = true;
+    modal.setAttribute("role", "dialog");
+    modal.setAttribute("aria-modal", "true");
+    modal.setAttribute("aria-label", "Book a Free 30-Minute AI Consultation Call");
+    modal.innerHTML =
+      '<div class="consult-modal-dialog">' +
+        '<button type="button" class="consult-modal-close" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.5"/></svg></button>' +
+        '<form class="form-card" id="consult-modal-form" data-consult-form novalidate>' +
+          consultFormFieldsHtml("cm") +
+        '</form>' +
+      '</div>';
+    document.body.appendChild(modal);
+
+    function closeModal() {
+      modal.hidden = true;
+      document.body.style.overflow = "";
+    }
+    $(".consult-modal-close", modal).addEventListener("click", closeModal);
+    modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !modal.hidden) closeModal(); });
+    bindConsultForm($("#consult-modal-form", modal));
+    return modal;
+  }
+
+  function openConsultModal() {
+    if (window.__closeMenus) window.__closeMenus();
+    var inlineForm = $("#consult-booking");
+    if (inlineForm) {
+      var sec = $("#book-now") || inlineForm;
+      sec.scrollIntoView({ behavior: "smooth" });
+      var firstInp = $("input[name=name]", inlineForm);
+      if (firstInp) setTimeout(function () { firstInp.focus(); }, 350);
+      return;
+    }
+    var modal = ensureConsultModal();
+    modal.hidden = false;
+    document.body.style.overflow = "hidden";
+    var firstModalInp = $("input[name=name]", modal);
+    if (firstModalInp) setTimeout(function () { firstModalInp.focus(); }, 60);
+  }
+
+  function initConsultForms(root) {
+    $$("[data-consult-form]", root).forEach(bindConsultForm);
+  }
+
   document.addEventListener("click", function (e) {
-    var a = e.target.closest("a[data-track], button[data-track]");
-    if (a) track(a.getAttribute("data-track"), { label: (a.textContent || "").trim().slice(0, 60) });
+    var tr = e.target.closest("a[data-track], button[data-track]");
+    if (tr) track(tr.getAttribute("data-track"), { label: (tr.textContent || "").trim().slice(0, 60) });
+
+    var book = e.target.closest("[data-book]");
+    if (book) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      openConsultModal();
+    }
   });
 
   /* ---------- Page init (runs on load, and after each preview navigation) ---------- */
@@ -621,6 +856,7 @@
     initFilter(root);
     initBlogFilter(root);
     initContact(root);
+    initConsultForms(root);
     initVoiceAgent(root);
     initThanks(root);
     initShare(root);
